@@ -19,23 +19,23 @@ class TabErrorBoundary extends Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error("Tab Error Caught:", error, errorInfo);
+    console.error('Tab Error Caught:', error, errorInfo);
   }
 
   render() {
     if (this.state.hasError) {
       return (
-        <div className="glass-card" style={{ padding: '2.5rem', textAlign: 'center', margin: '2rem 0' }}>
-          <h3 style={{ color: '#f87171', fontSize: '1.25rem', marginBottom: '0.5rem', fontWeight: 700 }}>
+        <div data-glass-panel className="hairline-panel p-8 text-center my-6">
+          <h3 className="font-display font-bold text-red-600 text-xl mb-2">
             Visualizer Recovery Notice
           </h3>
-          <p style={{ color: 'var(--text-silver)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
-            {this.state.error?.message || "A rendering exception occurred while computing chart coordinates."}
+          <p className="text-xs font-mono crisp-subink mb-4">
+            {this.state.error?.message || 'A rendering exception occurred while computing chart coordinates.'}
           </p>
-          <button 
-            type="button" 
+          <button
+            type="button"
             onClick={() => this.setState({ hasError: false })}
-            className="action-button-glass"
+            className="hairline-btn"
           >
             Reset Section
           </button>
@@ -50,17 +50,21 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('forecast');
 
   return (
-    <div style={{ position: 'relative', minHeight: '100vh', width: '100%' }}>
-      {/* 1. Animated Refracted Fluted Glass Shader Background (Non-interactable, zIndex: 0) */}
+    <div className="relative min-h-screen flex flex-col justify-between selection:bg-cobalt-600 selection:text-white">
+      {/* 1. Fullscreen Continuous WebGL Refraction Background Canvas */}
       <RefractedGlassBackground />
 
-      {/* 2. Content Container (zIndex: 10, strictly aligned within grid) */}
-      <div className="container" style={{ position: 'relative', zIndex: 10 }}>
-        {/* Floating Glassmorphism Navbar with Fluid Tab Transitions */}
+      {/* 2. Architectural Hairline Outer Frame Rails */}
+      <div className="fixed inset-y-0 left-3 sm:left-6 w-px bg-ink-950/15 pointer-events-none z-20 hidden xl:block" />
+      <div className="fixed inset-y-0 right-3 sm:right-6 w-px bg-ink-950/15 pointer-events-none z-20 hidden xl:block" />
+
+      {/* 3. Main Application Shell */}
+      <div className="relative z-10 min-h-screen flex flex-col justify-between w-full max-w-6xl mx-auto px-4 sm:px-6">
+        {/* Top Command Bar & Segmented Tab Navigation */}
         <FloatingNavbar activeTab={activeTab} setActiveTab={setActiveTab} />
 
-        {/* Fluid Tab Section Container - strictly contained */}
-        <main key={activeTab} className="tab-content-fluid">
+        {/* Tab Viewport */}
+        <main key={activeTab} className="tab-view flex-1 py-4">
           <TabErrorBoundary key={activeTab}>
             {activeTab === 'forecast' && <LiveForecastHero />}
             {activeTab === 'bengal-map' && <BengalMapExplorer />}
@@ -70,7 +74,7 @@ export default function App() {
           </TabErrorBoundary>
         </main>
 
-        {/* Hairline UI Glassmorphism Newsletter Footer with Big Precicast Typography */}
+        {/* Architectural Footer */}
         <HairlineNewsletterFooter />
       </div>
     </div>

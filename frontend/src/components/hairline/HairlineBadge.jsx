@@ -2,9 +2,8 @@ import React from 'react';
 import { EASE_OUT } from './interaction-motion';
 
 /**
- * Hairline UI · HairlineBadge
- * Ultra-crisp status badge with breathing live dots, hairline borders, and fluid tone easing.
- * Adapted for PRECICAST Aurora color spectrum.
+ * HairlineBadge
+ * Precision status badge matching AetherCast typography and high-contrast color scheme.
  */
 export default function HairlineBadge({
   children,
@@ -17,32 +16,34 @@ export default function HairlineBadge({
 }) {
   const tones = {
     rain: {
-      color: '#adc7ff',
-      bg: 'rgba(110, 110, 248, 0.16)',
-      border: 'rgba(148, 174, 255, 0.36)',
-      dotColor: '#8094fc',
-      glow: '0 0 12px rgba(110, 110, 248, 0.35)',
+      color: '#0F3596',
+      bg: 'rgba(24, 71, 184, 0.10)',
+      border: 'rgba(24, 71, 184, 0.35)',
+      dotColor: '#1847B8',
+    },
+    cobalt: {
+      color: '#FFFFFF',
+      bg: '#1847B8',
+      border: '#0F3596',
+      dotColor: '#FFFFFF',
     },
     success: {
-      color: '#34d399',
-      bg: 'rgba(52, 211, 153, 0.14)',
-      border: 'rgba(52, 211, 153, 0.36)',
-      dotColor: '#34d399',
-      glow: '0 0 12px rgba(52, 211, 153, 0.30)',
+      color: '#047857',
+      bg: 'rgba(16, 185, 129, 0.12)',
+      border: 'rgba(16, 185, 129, 0.40)',
+      dotColor: '#10B981',
     },
     warning: {
-      color: '#fbbf24',
-      bg: 'rgba(251, 191, 36, 0.14)',
-      border: 'rgba(251, 191, 36, 0.36)',
-      dotColor: '#fbbf24',
-      glow: '0 0 12px rgba(251, 191, 36, 0.30)',
+      color: '#B45309',
+      bg: 'rgba(245, 158, 11, 0.12)',
+      border: 'rgba(245, 158, 11, 0.40)',
+      dotColor: '#F59E0B',
     },
     neutral: {
-      color: '#e2e8f0',
-      bg: 'rgba(255, 255, 255, 0.07)',
-      border: 'rgba(255, 255, 255, 0.15)',
-      dotColor: '#94a3b8',
-      glow: 'none',
+      color: '#070E1F',
+      bg: 'rgba(255, 255, 255, 0.70)',
+      border: 'rgba(7, 14, 31, 0.28)',
+      dotColor: '#070E1F',
     },
   };
 
@@ -51,66 +52,27 @@ export default function HairlineBadge({
 
   return (
     <span
-      className={`hairline-badge ${className}`}
+      className={`inline-flex items-center gap-1.5 font-mono font-bold uppercase tracking-wider ${
+        isSm ? 'text-[10px] px-2 py-0.5' : 'text-xs px-3 py-1'
+      } ${className}`}
       style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: isSm ? '0.35rem' : '0.45rem',
-        padding: isSm ? '0.18rem 0.55rem' : '0.28rem 0.75rem',
-        borderRadius: '9999px',
-        fontSize: isSm ? '0.70rem' : '0.78rem',
-        fontWeight: 600,
-        letterSpacing: '0.04em',
-        fontFamily: 'var(--font-sans)',
         color: t.color,
-        background: t.bg,
+        backgroundColor: t.bg,
         border: `1px solid ${t.border}`,
-        boxShadow: `inset 0 1px 1px rgba(255, 255, 255, 0.12), ${t.glow}`,
-        transition: `background 240ms ${EASE_OUT}, border-color 240ms ${EASE_OUT}, color 240ms ${EASE_OUT}`,
-        lineHeight: 1,
-        whiteSpace: 'nowrap',
-        userSelect: 'none',
+        borderRadius: '0px',
+        boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.8)',
+        transition: `all 200ms ${EASE_OUT}`,
         ...style,
       }}
     >
       {dot && (
         <span
-          style={{
-            position: 'relative',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: isSm ? '6px' : '7px',
-            height: isSm ? '6px' : '7px',
-          }}
-        >
-          {dot === 'pulse' && (
-            <span
-              style={{
-                position: 'absolute',
-                width: '100%',
-                height: '100%',
-                borderRadius: '50%',
-                background: t.dotColor,
-                opacity: 0.75,
-                animation: 'hairline-pulse 1.8s cubic-bezier(0, 0, 0.2, 1) infinite',
-              }}
-            />
-          )}
-          <span
-            style={{
-              position: 'relative',
-              width: '100%',
-              height: '100%',
-              borderRadius: '50%',
-              background: t.dotColor,
-            }}
-          />
-        </span>
+          className="size-2 rounded-full shrink-0"
+          style={{ backgroundColor: t.dotColor }}
+        />
       )}
-      {icon && <span style={{ display: 'inline-flex', alignItems: 'center' }}>{icon}</span>}
+      {icon && <span className="shrink-0">{icon}</span>}
       <span>{children}</span>
     </span>
   );
 }
-

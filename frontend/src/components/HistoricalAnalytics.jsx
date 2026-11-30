@@ -10,81 +10,97 @@ import MorphingChart from './hairline/morphing-chart';
 export default function HistoricalAnalytics() {
   const { annual_trends, monthly_averages, historical_cyclones } = historicalData;
 
-  // Clean Annual data points for Hairline UI MorphingChart (2010–2026)
   const annualLabels = annual_trends.map((d) => String(d.year));
   const annualValues = annual_trends.map((d) => Math.round(d.rainfall_mm ?? 0));
-  const annualTitles = annual_trends.map((d) => `Calendar Year ${d.year}: ${Math.round(d.rainfall_mm).toLocaleString()} mm Total Precipitation`);
+  const annualTitles = annual_trends.map(
+    (d) => `Year ${d.year}: ${Math.round(d.rainfall_mm).toLocaleString()} mm Total`
+  );
 
-  // Clean Monthly data points for Hairline UI MorphingChart
   const monthlyLabels = monthly_averages.map((d) => d.month);
   const monthlyValues = monthly_averages.map((d) => Math.round(d.avg_rainfall_mm ?? 0));
-  const monthlyTitles = monthly_averages.map((d) => `${d.month}: ${Math.round(d.avg_rainfall_mm).toLocaleString()} mm 16-Year Average Rainfall`);
+  const monthlyTitles = monthly_averages.map(
+    (d) => `${d.month}: ${Math.round(d.avg_rainfall_mm).toLocaleString()} mm Climatological Average`
+  );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-      {/* 1. Overview Stat Cards with Hairline Glass & Official Number Rolls */}
-      <div className="grid-3">
-        <HairlineCard variant="interactive">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#adc7ff', marginBottom: '0.55rem' }}>
-            <Calendar size={18} />
-            <span style={{ fontSize: '0.82rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              Verified Historical Timeline
+    <div className="space-y-6">
+      {/* 1. Header Banner */}
+      <div data-glass-panel className="hairline-panel">
+        <span className="hairline-crosshair ch-tl"></span>
+        <span className="hairline-crosshair ch-tr"></span>
+        <span className="hairline-crosshair ch-bl"></span>
+        <span className="hairline-crosshair ch-br"></span>
+
+        <div className="hairline-b px-6 py-4 flex flex-wrap items-center justify-between gap-3 bg-white/40">
+          <div>
+            <span className="font-mono text-xs font-bold text-cobalt-700 block uppercase tracking-wider">
+              SEC.04 // CLIMATOLOGICAL RECORD &amp; RAINFALL TRENDS
             </span>
+            <h2 className="font-display font-extrabold text-2xl sm:text-3xl crisp-ink">
+              16-Year West Bengal Historical Archives (2010–2026)
+            </h2>
           </div>
-          <div style={{ fontSize: '2.3rem', fontWeight: 700, color: '#ffffff', letterSpacing: '-0.02em', margin: '0.15rem 0', fontFamily: 'Outfit, sans-serif' }}>
+          <span className="hairline-badge-cobalt hairline-badge">
+            6,153 DAYS VALIDATED
+          </span>
+        </div>
+      </div>
+
+      {/* 2. Overview Stat Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <HairlineCard>
+          <div className="flex items-center gap-2 text-cobalt-700 mb-2 font-mono text-xs font-bold uppercase">
+            <Calendar size={18} />
+            <span>Verified Timeline</span>
+          </div>
+          <div className="font-display font-extrabold text-4xl crisp-ink tabular-nums my-1">
             2010 – 2026
           </div>
-          <div style={{ fontSize: '0.86rem', color: 'var(--text-silver)', lineHeight: 1.45 }}>
-            16+ consecutive years of ECMWF ERA5 hourly gridded data (6,153 continuous days)
-          </div>
+          <p className="text-xs font-medium crisp-subink leading-relaxed">
+            16+ continuous years of Copernicus ECMWF ERA5 hourly gridded data calibrated with IMD ground truth.
+          </p>
         </HairlineCard>
 
-        <HairlineCard variant="interactive">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#34d399', marginBottom: '0.55rem' }}>
+        <HairlineCard>
+          <div className="flex items-center gap-2 text-emerald-700 mb-2 font-mono text-xs font-bold uppercase">
             <CloudRain size={18} />
-            <span style={{ fontSize: '0.82rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              India Meteorological Department Baseline
-            </span>
+            <span>IMD Normal Baseline</span>
           </div>
-          <div style={{ fontSize: '2.3rem', fontWeight: 700, color: '#34d399', letterSpacing: '-0.02em', margin: '0.15rem 0', fontFamily: 'Outfit, sans-serif' }}>
+          <div className="font-display font-extrabold text-4xl text-emerald-700 tabular-nums my-1">
             <NumberRoll value={1650} suffix=" mm / year" duration={600} />
           </div>
-          <div style={{ fontSize: '0.86rem', color: 'var(--text-silver)', lineHeight: 1.45 }}>
-            Official climatological normal for Kolkata (Alipore Meteorological Observatory)
-          </div>
+          <p className="text-xs font-medium crisp-subink leading-relaxed">
+            Official climatological rainfall normal for Kolkata (Alipore Meteorological Observatory).
+          </p>
         </HairlineCard>
 
-        <HairlineCard variant="interactive">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#fbbf24', marginBottom: '0.55rem' }}>
+        <HairlineCard>
+          <div className="flex items-center gap-2 text-amber-700 mb-2 font-mono text-xs font-bold uppercase">
             <AlertTriangle size={18} />
-            <span style={{ fontSize: '0.82rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              Extreme Precipitation Days
-            </span>
+            <span>Extreme Deluge Days</span>
           </div>
-          <div style={{ fontSize: '2.3rem', fontWeight: 700, color: '#fbbf24', letterSpacing: '-0.02em', margin: '0.15rem 0', fontFamily: 'Outfit, sans-serif' }}>
+          <div className="font-display font-extrabold text-4xl text-amber-700 tabular-nums my-1">
             <NumberRoll value={22} suffix=" Days Recorded" duration={600} />
           </div>
-          <div style={{ fontSize: '0.86rem', color: 'var(--text-silver)', lineHeight: 1.45 }}>
-            Single-day deluge exceeding 64.5 mm (causing municipal drainage waterlogging)
-          </div>
+          <p className="text-xs font-medium crisp-subink leading-relaxed">
+            Single-day extreme rain events exceeding 64.5 mm triggering municipal drainage waterlogging.
+          </p>
         </HairlineCard>
       </div>
 
-      {/* 2. Card 1: 16-Year Annual Kolkata Rainfall History (2010–2026) */}
-      <HairlineCard style={{ padding: '2.25rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.35rem' }}>
+      {/* 3. Card 1: 16-Year Annual Kolkata Rainfall History */}
+      <HairlineCard style={{ padding: '2rem' }}>
+        <div className="flex items-center justify-between flex-wrap gap-4 mb-4">
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#8aa2ff', marginBottom: '0.35rem' }}>
+            <div className="flex items-center gap-2 text-cobalt-700 mb-1 font-mono text-xs font-bold uppercase">
               <TrendingUp size={18} />
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                Atmospheric Precipitation Dynamics
-              </span>
+              <span>Annual Precipitation Dynamics</span>
             </div>
-            <h3 style={{ fontSize: '1.6rem', fontWeight: 700, color: '#ffffff', letterSpacing: '-0.02em', fontFamily: 'Outfit, sans-serif' }}>
+            <h3 className="font-display font-extrabold text-2xl crisp-ink">
               Annual Kolkata Rainfall History (2010–2026)
             </h3>
-            <p style={{ fontSize: '0.90rem', color: 'var(--text-silver)', marginTop: '0.35rem', lineHeight: 1.45 }}>
-              Total annual precipitation in millimeters compared against the 1,650 mm IMD Normal (Copernicus ECMWF ERA5 verified ground record).
+            <p className="text-xs font-medium crisp-subink mt-1">
+              Total annual precipitation in millimeters compared against the 1,650 mm IMD Normal.
             </p>
           </div>
           <HairlineBadge tone="rain" size="md">
@@ -98,86 +114,84 @@ export default function HistoricalAnalytics() {
           values={annualValues}
           titles={annualTitles}
           defaultShape="bars"
-          format={{ maximumFractionDigits: 0 }}
-          subtitle="Total annual precipitation in millimeters compared to 1,650 mm IMD Normal"
-          className="w-full bg-transparent shadow-none"
         />
       </HairlineCard>
 
-      {/* 3. Card 2: 12-Month Climatological Monsoon Cycle (Brought Down in Separate Dedicated Section) */}
-      <HairlineCard style={{ padding: '2.25rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.35rem' }}>
+      {/* 4. Card 2: Climatological Monthly Distribution */}
+      <HairlineCard style={{ padding: '2rem' }}>
+        <div className="flex items-center justify-between flex-wrap gap-4 mb-4">
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#38bdf8', marginBottom: '0.35rem' }}>
+            <div className="flex items-center gap-2 text-cobalt-700 mb-1 font-mono text-xs font-bold uppercase">
               <Layers size={18} />
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                Monsoon Hydrology Distribution
-              </span>
+              <span>Climatological Seasonality</span>
             </div>
-            <h3 style={{ fontSize: '1.6rem', fontWeight: 700, color: '#ffffff', letterSpacing: '-0.02em', fontFamily: 'Outfit, sans-serif' }}>
-              12-Month Climatological Monsoon Cycle (Southwest Monsoon Surge)
+            <h3 className="font-display font-extrabold text-2xl crisp-ink">
+              16-Year Average Monthly Rainfall Distribution
             </h3>
-            <p style={{ fontSize: '0.90rem', color: 'var(--text-silver)', marginTop: '0.35rem', lineHeight: 1.45 }}>
-              16-year average monthly precipitation accumulation highlighting the June–September Southwest monsoon surge.
+            <p className="text-xs font-medium crisp-subink mt-1">
+              Severe monsoon peak concentrated between June and September (July average: 382 mm).
             </p>
           </div>
           <HairlineBadge tone="success" size="md">
-            Climatological Normal
+            Monsoon Climatology
           </HairlineBadge>
         </div>
 
         <MorphingChart
-          title="Climatological Monthly Precipitation Cycle (Millimeters)"
+          title="Monthly Climatological Rainfall Average (Millimeters)"
           labels={monthlyLabels}
           values={monthlyValues}
           titles={monthlyTitles}
-          defaultShape="area"
-          format={{ maximumFractionDigits: 0 }}
-          subtitle="16-year average monthly accumulation highlighting the July–August monsoon peak (mm)"
-          className="w-full bg-transparent shadow-none"
+          defaultShape="line"
         />
       </HairlineCard>
 
-      {/* 4. Card 3: Benchmark Historical Storm Events in Dataset */}
-      <HairlineCard style={{ padding: '2.25rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '1.35rem' }}>
-          <Wind size={22} color="#fbbf24" />
-          <h3 style={{ fontSize: '1.6rem', fontWeight: 700, color: '#ffffff', letterSpacing: '-0.02em', fontFamily: 'Outfit, sans-serif' }}>
-            Benchmark Historical Storm Events in ERA5 Dataset
-          </h3>
+      {/* 5. Historical Cyclone Milestones */}
+      <div data-glass-panel className="hairline-panel">
+        <span className="hairline-crosshair ch-tl"></span>
+        <span className="hairline-crosshair ch-tr"></span>
+        <span className="hairline-crosshair ch-bl"></span>
+        <span className="hairline-crosshair ch-br"></span>
+
+        <div className="hairline-b px-6 py-4 bg-white/40 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Wind className="size-5 text-cobalt-700" />
+            <span className="font-display font-extrabold text-xl crisp-ink">
+              Historical Cyclone Milestones Recorded in Dataset
+            </span>
+          </div>
+          <span className="hairline-badge">
+            SYNOPTIC EVENTS VERIFIED
+          </span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-ink-950/15">
           {historical_cyclones.map((c) => (
-            <HairlineCard key={c.name} variant="inner" style={{ padding: '1.35rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.65rem' }}>
-                <div>
-                  <h4 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#ffffff' }}>{c.name}</h4>
-                  <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{c.date}</span>
+            <div key={c.name} className="p-6">
+              <span className="font-mono text-xs font-bold text-cobalt-700 block uppercase">
+                {c.date} · {c.category}
+              </span>
+              <h4 className="font-display font-extrabold text-2xl crisp-ink my-1">
+                {c.name}
+              </h4>
+              <div className="space-y-1.5 mt-3 font-mono text-xs font-bold crisp-subink">
+                <div className="flex justify-between">
+                  <span>Precipitation:</span>
+                  <span className="crisp-ink">{c.precipitation_mm} mm</span>
                 </div>
-                <HairlineBadge tone="alert" size="sm">
-                  {c.intensity_category}
-                </HairlineBadge>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', marginTop: '1rem', textAlign: 'center' }}>
-                <div style={{ background: 'rgba(5, 4, 18, 0.65)', padding: '0.65rem 0.35rem', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                  <div style={{ fontSize: '0.70rem', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.2rem' }}>Peak Rain</div>
-                  <strong style={{ color: '#adc7ff', fontSize: '0.95rem' }}><NumberRoll value={c.rainfall_mm} suffix=" mm" /></strong>
+                <div className="flex justify-between">
+                  <span>Peak Gust:</span>
+                  <span className="crisp-ink">{c.wind_gust_kmh} km/h</span>
                 </div>
-                <div style={{ background: 'rgba(5, 4, 18, 0.65)', padding: '0.65rem 0.35rem', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                  <div style={{ fontSize: '0.70rem', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.2rem' }}>Pressure</div>
-                  <strong style={{ color: '#adc7ff', fontSize: '0.95rem' }}><NumberRoll value={c.min_pressure_hpa} suffix=" hPa" /></strong>
-                </div>
-                <div style={{ background: 'rgba(5, 4, 18, 0.65)', padding: '0.65rem 0.35rem', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                  <div style={{ fontSize: '0.70rem', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.2rem' }}>Max Wind</div>
-                  <strong style={{ color: '#fbbf24', fontSize: '0.95rem' }}><NumberRoll value={c.max_wind_kmh} suffix=" km/h" /></strong>
+                <div className="flex justify-between">
+                  <span>Min Pressure:</span>
+                  <span className="text-cobalt-700">{c.min_pressure_hpa} hPa</span>
                 </div>
               </div>
-            </HairlineCard>
+            </div>
           ))}
         </div>
-      </HairlineCard>
+      </div>
     </div>
   );
 }
