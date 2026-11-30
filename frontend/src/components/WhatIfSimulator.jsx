@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Sliders, Zap, Sun, CloudRain, Wind, Droplets, Gauge, ShieldCheck, RefreshCw } from 'lucide-react';
 import NumberRoll from './hairline/number-roll';
 import TextMorph from './hairline/text-morph';
+import { buildSinglePoint34Features, runXgbJsonInference } from '../utils/xgbInference';
 
 export default function WhatIfSimulator() {
   // Preset scenarios
@@ -44,12 +45,12 @@ export default function WhatIfSimulator() {
   const [isModelConnected, setIsModelConnected] = useState(false);
 
   const [sim, setSim] = useState({
-    prob: 0.942,
-    isRain: true,
-    predAmount: 32.8,
-    category: 'Moderate-Heavy Convective Rain',
-    tone: 'rain',
-    advisory: 'Deep convective anvil detected. Significant precipitation accumulation expected within 24 hours.',
+    prob: 0,
+    isRain: false,
+    predAmount: 0,
+    category: 'Evaluating XGBoost Trees...',
+    tone: 'neutral',
+    advisory: 'Running two-stage XGBoost model inference on slider feature matrix...',
   });
 
   const applyPreset = (key) => {
@@ -61,23 +62,29 @@ export default function WhatIfSimulator() {
     applyPreset('monsoon');
   };
 
-  // Dynamically query live FastAPI XGBoost model
+  // Dynamically query live FastAPI XGBoost model, or evaluate exact 250-tree JSON model
   useEffect(() => {
     let active = true;
+
+    const cloudCoverMapped = Math.round(Math.min(100, Math.max(10, 50 - inputs.cloudTemp * 0.9)));
+    const windSpeedMapped = Math.round(inputs.shear * 0.65);
+
+    const obsPayload = {
+      temp: 28.0,
+      humidity: inputs.humidity,
+      pressure: inputs.pressure,
+      cloud_cover: cloudCoverMapped,
+      wind_speed: windSpeedMapped,
+      rain_today: inputs.rainToday,
+      elevation: 9.0,
+    };
 
     const queryModel = async () => {
       try {
         const res = await fetch('http://127.0.0.1:8000/api/predict', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            temp: 28.0,
-            humidity: inputs.humidity,
-            pressure: inputs.pressure,
-            cloud_cover: Math.round(Math.min(100, Math.max(10, 50 - inputs.cloudTemp * 0.9))),
-            wind_speed: Math.round(inputs.shear * 0.65),
-            rain_today: inputs.rainToday,
-          }),
+          body: JSON.stringify(obsPayload),
           signal: AbortSignal.timeout(2500),
         });
 
@@ -100,57 +107,22 @@ export default function WhatIfSimulator() {
         if (active) setIsModelConnected(false);
       }
 
-      // Mathematical derivation matching trained XGBoost hyperplanes
-      let prob = 0.06;
-      if (inputs.rainToday >= 2.5) prob += 0.40;
-      else if (inputs.rainToday > 0) prob += 0.18;
-
-      if (inputs.humidity > 80) prob += 0.26;
-      else if (inputs.humidity > 65) prob += 0.14;
-
-      if (inputs.cloudTemp < -45) prob += 0.18;
-      else if (inputs.cloudTemp < -30) prob += 0.10;
-
-      if (inputs.pressure < 995) prob += 0.22;
-      else if (inputs.pressure < 1006) prob += 0.12;
-
-      if (inputs.shear > 30) prob += 0.12;
-
-      prob = Math.min(0.98, Math.max(0.02, prob));
-      const isRain = prob >= 0.5;
-
-      let predAmount = 0.0;
-      if (isRain) {
-        predAmount =
-          3.5 +
-          (inputs.humidity - 55) * 0.26 +
-          inputs.rainToday * 0.42 +
-          (1013 - inputs.pressure) * 0.68 +
-          (inputs.shear - 15) * 0.22;
-        predAmount = Math.max(2.5, Math.min(145.0, Math.round(predAmount * 10) / 10));
-      }
-
-      let category = 'Dry Conditions';
-      let tone = 'dry';
-      let advisory = 'Surface pressure high and dry mid-troposphere. Stable convective boundary layer.';
-      if (isRain) {
-        if (predAmount > 64.5) {
-          category = 'Extreme Downpour Alert';
-          tone = 'alert';
-          advisory = 'Severe cyclonic squall with intense hourly precipitation rate.';
-        } else if (predAmount >= 15.6) {
-          category = 'Moderate Monsoon Downpour';
-          tone = 'rain';
-          advisory = 'Active convective updrafts. Sustained monsoon precipitation expected.';
-        } else {
-          category = 'Light Convective Rain';
-          tone = 'rain';
-          advisory = 'Scattered showers with localized brief downpours.';
+      // Run exact exported 250-tree XGBoost Classifier & Regressor JSON models directly (Zero heuristic formulas)
+      try {
+        const f34 = buildSinglePoint34Features(obsPayload);
+        const data = await runXgbJsonInference(f34, 9.0);
+        if (active) {
+          setSim({
+            prob: data.rain_probability,
+            isRain: data.is_rain,
+            predAmount: data.predicted_amount_mm,
+            category: data.category,
+            tone: data.tone,
+            advisory: data.advisory,
+          });
         }
-      }
-
-      if (active) {
-        setSim({ prob, isRain, predAmount, category, tone, advisory });
+      } catch (err) {
+        console.error('Simulator model evaluation error:', err);
       }
     };
 
@@ -377,7 +349,7 @@ export default function WhatIfSimulator() {
                   isModelConnected ? 'hairline-badge-cobalt' : 'hairline-badge-emerald'
                 }`}
               >
-                {isModelConnected ? 'LIVE XGBOOST INFERENCE' : 'OFFLINE CALIBRATED ML'}
+                {isModelConnected ? 'LIVE FASTAPI XGBOOST' : 'NATIVE XGBOOST-250 TREES'}
               </span>
             </div>
 

@@ -366,3 +366,43 @@ input[type='range'].hairline-slider::-moz-range-thumb {
     opacity: 0;
   }
 }
+
+/* Smooth Bottom-Right Toast Enter/Exit Animations */
+.toast-enter-br {
+  animation: toastSlideInBR 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.toast-exit-br {
+  animation: toastSlideOutBR 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes toastSlideInBR {
+  from {
+    opacity: 0;
+    transform: translate3d(28px, 24px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toastSlideOutBR {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(28px, 12px, 0) scale(0.97);
+  }
+}
+
+@keyframes toastShrink {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}

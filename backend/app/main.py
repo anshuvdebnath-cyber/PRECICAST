@@ -30,12 +30,14 @@ app.include_router(telemetry_router)
 def root_endpoint():
     return {
         "engine": "PRECICAST Atmospheric Intelligence API",
-        "region": "Kolkata, West Bengal (22.57°N, 88.36°E)",
+        "region": "West Bengal (23 Districts · All Coordinates)",
         "status": "Online",
         "docs": "/docs",
         "endpoints": [
             "/api/health",
             "/api/live",
+            "/api/upcoming",
+            "/api/stations-live",
             "/api/predict",
             "/api/metrics",
             "/api/historical",

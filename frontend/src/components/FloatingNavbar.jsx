@@ -1,5 +1,5 @@
 import React from 'react';
-import { CloudRain, Compass, Sliders, LineChart, Cpu } from 'lucide-react';
+import { CloudRain, Compass, CalendarClock, Sliders, LineChart, Cpu } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 
 export default function FloatingNavbar({ activeTab, setActiveTab }) {
@@ -7,30 +7,36 @@ export default function FloatingNavbar({ activeTab, setActiveTab }) {
     {
       value: 'forecast',
       number: '01',
-      label: 'Live Forecast',
+      label: 'Live Feed',
       icon: <CloudRain className="size-4 shrink-0 text-cobalt-700" />,
     },
     {
       value: 'bengal-map',
       number: '02',
-      label: 'Bengal Radar Map',
+      label: 'Bengal Map',
       icon: <Compass className="size-4 shrink-0 text-cobalt-700" />,
     },
     {
-      value: 'simulator',
+      value: 'upcoming',
       number: '03',
-      label: 'What-If Simulator',
+      label: 'Upcoming Reports',
+      icon: <CalendarClock className="size-4 shrink-0 text-cobalt-700" />,
+    },
+    {
+      value: 'simulator',
+      number: '04',
+      label: 'Simulator',
       icon: <Sliders className="size-4 shrink-0 text-cobalt-700" />,
     },
     {
       value: 'analytics',
-      number: '04',
-      label: 'Historical Trends',
+      number: '05',
+      label: 'History',
       icon: <LineChart className="size-4 shrink-0 text-cobalt-700" />,
     },
     {
       value: 'model',
-      number: '05',
+      number: '06',
       label: 'Model Science',
       icon: <Cpu className="size-4 shrink-0 text-cobalt-700" />,
     },
@@ -85,7 +91,7 @@ export default function FloatingNavbar({ activeTab, setActiveTab }) {
                   key={t.value}
                   type="button"
                   onClick={() => setActiveTab(t.value)}
-                  className={`flex items-center gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 font-mono font-bold text-xs sm:text-sm tracking-wider uppercase transition-all duration-200 cursor-pointer border shrink-0 whitespace-nowrap ${
+                  className={`flex items-center gap-1.5 px-3 xl:px-4 py-2.5 font-mono font-bold text-xs tracking-wider uppercase transition-all duration-200 cursor-pointer border shrink-0 whitespace-nowrap ${
                     isActive
                       ? 'bg-white/90 text-ink-950 border-cobalt-700 shadow-sm border-b-2 border-b-cobalt-700'
                       : 'bg-white/35 text-ink-700 border-ink-950/15 hover:bg-white/65 hover:text-ink-950'
