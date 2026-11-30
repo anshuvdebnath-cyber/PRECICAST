@@ -172,37 +172,64 @@ Precicast maps continuous millimeter forecasts directly to official **India Mete
 
 ---
 
-## 📂 Repository Structure
+## 📂 Modular Repository Architecture
 
 ```
 PRECICAST/
-├── data/
-│   ├── raw/
-│   │   ├── kolkata_weather_2010_2026.csv      # 16-Year verified Copernicus ERA5 dataset
-│   │   ├── dataset_metadata.json              # Physical schema, coordinate & IMD baselines
+├── frontend/                                  # Section 1: Interactive Web Dashboard
+│   ├── src/
+│   │   ├── components/                        # Refracted glassmorphism & Hairline UI widgets
+│   │   ├── data/                              # Precomputed frontend JSON payloads
+│   │   ├── App.jsx                            # Root application container
+│   │   ├── index.css                          # Tailwind CSS v4 design tokens & glass styles
+│   │   └── main.jsx                           # React DOM hydration entry point
+│   ├── index.html                             # Single page HTML template
+│   ├── package.json                           # Node.js dependencies (Vite, Lucide, Tailwind)
+│   └── vite.config.js                         # Vite build configuration
+│
+├── backend/                                   # Section 2: Production REST API Server
+│   ├── app/
+│   │   ├── main.py                            # FastAPI application & CORS routing
+│   │   ├── routes/                            # Modular endpoints (/api/predict, /api/live, /api/metrics)
+│   │   ├── schemas/                           # Pydantic request/response validation models
+│   │   └── services/                          # Model inference & thermodynamic derivations
+│   ├── requirements.txt                       # Backend Python dependencies (FastAPI, Uvicorn)
+│   ├── run_backend.bat                        # One-click backend server launcher (:8000)
+│   └── test_api.py                            # Automated backend endpoint & inference test suite
+│
+├── ml/                                        # Section 3: Machine Learning & Modeling Hub
+│   ├── models/                                # Trained XGBoost binaries & verification JSON
+│   │   ├── xgb_rain_classifier.joblib         # Stage 1 XGBoost Rain Occurrence Classifier
+│   │   ├── xgb_rain_regressor.joblib          # Stage 2 XGBoost Rain Quantity Regressor
+│   │   └── rainfall_model_metrics.json        # Verified test metrics, ROC-AUC, confusion matrix
+│   ├── pipelines/                             # Reproducible ML training & feature pipelines
+│   │   ├── train_rainfall_model.py            # Dual-stage model training & evaluation
+│   │   ├── engineer_features.py               # 34-feature physical derivation engine
+│   │   ├── analyze_feature_importance.py      # Gini gain & split importance ranking
+│   │   ├── export_model_diagnostics.py        # Generates test window diagnostic breakdowns
+│   │   └── export_frontend_data.py            # Exports JSON data payloads for frontend UI
+│   ├── evaluation/                            # Model testing & validation tools
+│   │   └── test_model_interactive.py          # CLI tester & What-If scenario simulator
+│   └── notebooks/                             # Jupyter research & academic notebooks
+│       ├── Rainfall_Prediction_Model.ipynb    # Full exploratory analysis & model report
+│       └── generate_notebook.py               # Automated notebook generator script
+│
+├── dataset/                                   # Section 4: Dataset Management & Ingestion
+│   ├── raw/                                   # Continuous historical climate records
+│   │   ├── kolkata_weather_2010_2026.csv      # 16-Year verified Copernicus ERA5 dataset (6,153 days)
+│   │   ├── dataset_metadata.json              # Physical schema, coordinates & IMD baseline normal
 │   │   └── cache/                             # Annual cached responses (2010–2026)
-│   └── processed/
-│       └── rainfall_engineered_features.csv   # 34 physics-engineered ML predictors
+│   ├── processed/                             # Machine learning ready feature matrices
+│   │   └── rainfall_engineered_features.csv   # 34 physics-engineered ML predictors
+│   └── scripts/                               # Data extraction & verification utilities
+│       ├── extract_kolkata_era5.py            # Copernicus ERA5 API extraction pipeline
+│       └── verify_dataset.py                  # Dataset integrity & completeness verification
 │
-├── models/
-│   ├── xgb_rain_classifier.joblib             # Stage 1 XGBoost Rain Occurrence Classifier
-│   ├── xgb_rain_regressor.joblib              # Stage 2 XGBoost Rain Quantity Regressor
-│   └── rainfall_model_metrics.json            # Verified test metrics, ROC-AUC, confusion matrix
-│
-├── notebooks/
-│   └── Rainfall_Prediction_Model.ipynb        # Exploratory analysis & modeling pipeline
-│
-├── scripts/
-│   ├── extract_kolkata_era5.py                # Copernicus ERA5 API extraction pipeline
-│   ├── engineer_features.py                   # 34-feature physical derivation engine
-│   ├── train_rainfall_model.py                # Dual-stage model training & evaluation
-│   ├── test_model_interactive.py              # CLI tester & What-If scenario simulator
-│   ├── analyze_feature_importance.py          # SHAP & gain-based feature ranking
-│   ├── export_frontend_data.py                # Generates JSON data payloads for frontend
-│   └── verify_dataset.py                      # Dataset integrity & completeness verification
-│
-├── requirements.txt                           # Python environment dependencies
-└── README.md                                  # Comprehensive documentation
+├── requirements.txt                           # Root unified Python dependencies
+├── run_dashboard.bat                          # One-click React dashboard launcher (:5173)
+├── run_backend.bat                            # One-click FastAPI backend launcher (:8000)
+├── test_model.bat                             # One-click CLI interactive ML model tester
+└── README.md                                  # Architectural & scientific documentation
 ```
 
 ---
@@ -211,6 +238,7 @@ PRECICAST/
 
 ### Prerequisites
 * **Python 3.10+** (with `pip`)
+* **Node.js 18+** & **npm**
 * **Git**
 
 ### 1. Clone the Repository
@@ -233,29 +261,29 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 3. Run the Interactive CLI Model Tester
-Evaluate any historical date in Kolkata or run custom atmospheric scenarios:
+### 3. Launching the Platform
+
+#### Option A: One-Click Launchers (Windows)
+* Double-click `run_dashboard.bat` to launch the **Frontend Dashboard** (`http://localhost:5173`).
+* Double-click `run_backend.bat` to launch the **Backend API** (`http://localhost:8000/docs`).
+* Double-click `test_model.bat` to run the **Interactive ML Predictor**.
+
+#### Option B: Manual CLI Execution
 ```bash
-# Automated evaluation on recent unseen test dates:
-python scripts/test_model_interactive.py
+# 1. Start the React Frontend Dashboard:
+cd frontend
+npm install
+npm run dev
 
-# Test any specific calendar date:
-python scripts/test_model_interactive.py 2024-07-25
+# 2. Start the FastAPI Backend Server:
+python -m uvicorn backend.app.main:app --port 8000 --reload
 
-# Launch the interactive CLI What-If scenario simulator:
-python scripts/test_model_interactive.py --custom
-```
+# 3. Test any specific calendar date with the ML Engine:
+python ml/evaluation/test_model_interactive.py 2024-07-25
 
-### 4. Retrain or Verify the Pipeline
-```bash
-# Verify raw dataset integrity:
-python scripts/verify_dataset.py
-
-# Run feature engineering:
-python scripts/engineer_features.py
-
-# Train both stages and evaluate:
-python scripts/train_rainfall_model.py
+# 4. Verify Dataset or Retrain ML Models:
+python dataset/scripts/verify_dataset.py
+python ml/pipelines/train_rainfall_model.py
 ```
 
 ---

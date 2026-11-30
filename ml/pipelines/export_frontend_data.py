@@ -3,10 +3,28 @@ import json
 import os
 from collections import defaultdict
 
-RAW_CSV = os.path.join("data", "raw", "kolkata_weather_2010_2026.csv")
-FEAT_CSV = os.path.join("data", "processed", "rainfall_engineered_features.csv")
-METRICS_JSON = os.path.join("models", "rainfall_model_metrics.json")
-OUT_DIR = os.path.join("frontend", "src", "data")
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+def resolve_path(relative_options):
+    for rel in relative_options:
+        p = os.path.join(PROJECT_ROOT, rel)
+        if os.path.exists(p):
+            return p
+    return os.path.join(PROJECT_ROOT, relative_options[0])
+
+RAW_CSV = resolve_path([
+    os.path.join("dataset", "raw", "kolkata_weather_2010_2026.csv"),
+    os.path.join("data", "raw", "kolkata_weather_2010_2026.csv"),
+])
+FEAT_CSV = resolve_path([
+    os.path.join("dataset", "processed", "rainfall_engineered_features.csv"),
+    os.path.join("data", "processed", "rainfall_engineered_features.csv"),
+])
+METRICS_JSON = resolve_path([
+    os.path.join("ml", "models", "rainfall_model_metrics.json"),
+    os.path.join("models", "rainfall_model_metrics.json"),
+])
+OUT_DIR = os.path.join(PROJECT_ROOT, "frontend", "src", "data")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 print("Exporting data assets to frontend/src/data/...")

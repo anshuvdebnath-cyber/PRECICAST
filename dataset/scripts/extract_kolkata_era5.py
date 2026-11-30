@@ -15,11 +15,14 @@ LONGITUDE = 88.36  # Kolkata central longitude
 START_YEAR = 2010
 END_YEAR = 2026
 
-CACHE_DIR = os.path.join("data", "raw", "cache")
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+RAW_DIR = os.path.join(PROJECT_ROOT, "dataset", "raw")
+CACHE_DIR = os.path.join(RAW_DIR, "cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-OUTPUT_CSV = os.path.join("data", "raw", "kolkata_weather_2010_2026.csv")
-METADATA_JSON = os.path.join("data", "raw", "dataset_metadata.json")
+OUTPUT_CSV = os.path.join(RAW_DIR, "kolkata_weather_2010_2026.csv")
+METADATA_JSON = os.path.join(RAW_DIR, "dataset_metadata.json")
 
 print("=" * 70)
 print("EXTRACTING VERIFIED COPERNICUS ERA5 ATMOSPHERIC DATA FOR KOLKATA")

@@ -8,13 +8,30 @@ import csv
 # -----------------------------------------------------------------------------
 # Interactive Model Tester for Next-Day Kolkata Rainfall Prediction
 # -----------------------------------------------------------------------------
-MODELS_DIR = "models"
-CLF_PATH = os.path.join(MODELS_DIR, "xgb_rain_classifier.joblib")
-REG_PATH = os.path.join(MODELS_DIR, "xgb_rain_regressor.joblib")
-DATA_CSV = os.path.join("data", "processed", "rainfall_engineered_features.csv")
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+def resolve_path(relative_options):
+    for rel in relative_options:
+        p = os.path.join(PROJECT_ROOT, rel)
+        if os.path.exists(p):
+            return p
+    return os.path.join(PROJECT_ROOT, relative_options[0])
+
+CLF_PATH = resolve_path([
+    os.path.join("ml", "models", "xgb_rain_classifier.joblib"),
+    os.path.join("models", "xgb_rain_classifier.joblib"),
+])
+REG_PATH = resolve_path([
+    os.path.join("ml", "models", "xgb_rain_regressor.joblib"),
+    os.path.join("models", "xgb_rain_regressor.joblib"),
+])
+DATA_CSV = resolve_path([
+    os.path.join("dataset", "processed", "rainfall_engineered_features.csv"),
+    os.path.join("data", "processed", "rainfall_engineered_features.csv"),
+])
 
 if not os.path.exists(CLF_PATH) or not os.path.exists(REG_PATH):
-    print("Error: Trained model files not found in models/ directory.", file=sys.stderr)
+    print(f"Error: Trained model files not found at {CLF_PATH}", file=sys.stderr)
     sys.exit(1)
 
 # Load trained models

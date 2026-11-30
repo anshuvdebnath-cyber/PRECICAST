@@ -16,8 +16,20 @@ from xgboost import XGBClassifier, XGBRegressor
 # -----------------------------------------------------------------------------
 # Configuration: Reproducible, Auditable High-Accuracy Pipeline
 # -----------------------------------------------------------------------------
-INPUT_CSV = os.path.join("data", "processed", "rainfall_engineered_features.csv")
-MODELS_DIR = "models"
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+def resolve_path(relative_options):
+    for rel in relative_options:
+        p = os.path.join(PROJECT_ROOT, rel)
+        if os.path.exists(p):
+            return p
+    return os.path.join(PROJECT_ROOT, relative_options[0])
+
+INPUT_CSV = resolve_path([
+    os.path.join("dataset", "processed", "rainfall_engineered_features.csv"),
+    os.path.join("data", "processed", "rainfall_engineered_features.csv"),
+])
+MODELS_DIR = os.path.join(PROJECT_ROOT, "ml", "models")
 METRICS_JSON = os.path.join(MODELS_DIR, "rainfall_model_metrics.json")
 os.makedirs(MODELS_DIR, exist_ok=True)
 

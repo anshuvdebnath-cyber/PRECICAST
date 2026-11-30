@@ -1,7 +1,10 @@
 import json
 import os
 
-nb_path = os.path.join("notebooks", "Rainfall_Prediction_Model.ipynb")
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+nb_dir = os.path.join(PROJECT_ROOT, "ml", "notebooks")
+os.makedirs(nb_dir, exist_ok=True)
+nb_path = os.path.join(nb_dir, "Rainfall_Prediction_Model.ipynb")
 
 cells = [
     {

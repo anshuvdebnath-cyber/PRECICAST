@@ -10,9 +10,22 @@ from datetime import datetime
 # Standards: WMO (World Meteorological Organization) & IMD (India Met Dept)
 # -----------------------------------------------------------------------------
 
-INPUT_CSV = os.path.join("data", "raw", "kolkata_weather_2010_2026.csv")
-OUTPUT_CSV = os.path.join("data", "processed", "rainfall_engineered_features.csv")
-os.makedirs(os.path.join("data", "processed"), exist_ok=True)
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+def resolve_input(relative_options):
+    for rel in relative_options:
+        p = os.path.join(PROJECT_ROOT, rel)
+        if os.path.exists(p):
+            return p
+    return os.path.join(PROJECT_ROOT, relative_options[0])
+
+INPUT_CSV = resolve_input([
+    os.path.join("dataset", "raw", "kolkata_weather_2010_2026.csv"),
+    os.path.join("data", "raw", "kolkata_weather_2010_2026.csv"),
+])
+OUTPUT_DIR = os.path.join(PROJECT_ROOT, "dataset", "processed")
+OUTPUT_CSV = os.path.join(OUTPUT_DIR, "rainfall_engineered_features.csv")
+os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 print("=" * 75)
 print("SENIOR ML PIPELINE: COMPUTING ATMOSPHERIC PHYSICS & TEMPORAL FEATURES")

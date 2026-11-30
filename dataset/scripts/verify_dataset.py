@@ -2,7 +2,19 @@ import csv
 import json
 import os
 
-CSV_PATH = os.path.join("data", "raw", "kolkata_weather_2010_2026.csv")
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+def resolve_path(relative_options):
+    for rel in relative_options:
+        p = os.path.join(PROJECT_ROOT, rel)
+        if os.path.exists(p):
+            return p
+    return os.path.join(PROJECT_ROOT, relative_options[0])
+
+CSV_PATH = resolve_path([
+    os.path.join("dataset", "raw", "kolkata_weather_2010_2026.csv"),
+    os.path.join("data", "raw", "kolkata_weather_2010_2026.csv"),
+])
 
 with open(CSV_PATH, 'r', encoding='utf-8') as f:
     reader = csv.DictReader(f)

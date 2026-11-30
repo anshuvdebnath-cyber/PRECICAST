@@ -18,11 +18,33 @@ import os
 import joblib
 import numpy as np
 
-FEAT_CSV = os.path.join("data", "processed", "rainfall_engineered_features.csv")
-RAW_CSV = os.path.join("data", "raw", "kolkata_weather_2010_2026.csv")
-CLF_PATH = os.path.join("models", "xgb_rain_classifier.joblib")
-REG_PATH = os.path.join("models", "xgb_rain_regressor.joblib")
-OUT_JSON = os.path.join("frontend", "src", "data", "model_diagnostics.json")
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+def resolve_path(relative_options):
+    for rel in relative_options:
+        p = os.path.join(PROJECT_ROOT, rel)
+        if os.path.exists(p):
+            return p
+    return os.path.join(PROJECT_ROOT, relative_options[0])
+
+FEAT_CSV = resolve_path([
+    os.path.join("dataset", "processed", "rainfall_engineered_features.csv"),
+    os.path.join("data", "processed", "rainfall_engineered_features.csv"),
+])
+RAW_CSV = resolve_path([
+    os.path.join("dataset", "raw", "kolkata_weather_2010_2026.csv"),
+    os.path.join("data", "raw", "kolkata_weather_2010_2026.csv"),
+])
+CLF_PATH = resolve_path([
+    os.path.join("ml", "models", "xgb_rain_classifier.joblib"),
+    os.path.join("models", "xgb_rain_classifier.joblib"),
+])
+REG_PATH = resolve_path([
+    os.path.join("ml", "models", "xgb_rain_regressor.joblib"),
+    os.path.join("models", "xgb_rain_regressor.joblib"),
+])
+OUT_JSON = os.path.join(PROJECT_ROOT, "frontend", "src", "data", "model_diagnostics.json")
+os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
 SPLIT_DATE = "2024-01-01"
 
 IGNORE = {"date", "tomorrow_date", "target_rain_tomorrow_binary", "target_rain_tomorrow_amount"}
