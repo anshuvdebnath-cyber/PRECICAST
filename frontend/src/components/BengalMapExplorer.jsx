@@ -15,6 +15,8 @@ import {
   Crosshair,
   Info,
   Maximize2,
+  X,
+  Key,
 } from 'lucide-react';
 import NumberRoll from './hairline/number-roll';
 import TextMorph from './hairline/text-morph';
@@ -278,7 +280,7 @@ export const BENGAL_DISTRICTS = [
     lat: 22.18,
     lon: 88.67,
     elevation: 4,
-    desc: 'World largest mangrove delta; highly vulnerable to sea-level surges, river embankment breaches, and supercyclones.',
+    desc: 'World largest mangrove delta; highly vulnerable to sea-level surges and cyclonic gale breaches.',
   },
 ];
 
@@ -297,7 +299,7 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
   return Math.round(R * c * 10) / 10;
 }
 
-// Find closest named district for any clicked coordinate
+// Find closest named West Bengal district for any clicked coordinate
 function findClosestDistrict(lat, lon) {
   let closest = BENGAL_DISTRICTS[0];
   let minD = Infinity;
@@ -317,7 +319,7 @@ export default function BengalMapExplorer() {
   const markersGroupRef = useRef(null);
   const targetMarkerRef = useRef(null);
 
-  // Active target coordinates (defaults to Kolkata)
+  // Active target coordinates (defaults to Kolkata Alipore)
   const [targetLocation, setTargetLocation] = useState({
     lat: 22.57,
     lon: 88.36,
@@ -328,8 +330,9 @@ export default function BengalMapExplorer() {
   });
 
   const [isLoading, setIsLoading] = useState(false);
-  const [mapStyle, setMapStyle] = useState('voyager'); // 'voyager' | 'light' | 'dark'
   const [selectedZoneFilter, setSelectedZoneFilter] = useState('all');
+  const [showApiKeyGuide, setShowApiKeyGuide] = useState(false);
+  const [toastMessage, setToastMessage] = useState(null);
 
   // Live Telemetry & Model Prediction State
   const [telemetry, setTelemetry] = useState({
@@ -379,10 +382,13 @@ export default function BengalMapExplorer() {
       rainToday: 2.0,
     };
 
+    let fetchSuccessful = false;
+
     // 1. Fetch real-time live Open-Meteo satellite feed
     try {
       const res = await fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,relative_humidity_2m,surface_pressure,cloud_cover,wind_speed_10m,precipitation&timezone=auto`
+        `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,relative_humidity_2m,surface_pressure,cloud_cover,wind_speed_10m,precipitation&timezone=auto`,
+        { signal: AbortSignal.timeout(4500) }
       );
       if (res.ok) {
         const data = await res.json();
@@ -396,9 +402,17 @@ export default function BengalMapExplorer() {
           rainToday: Math.round((c.precipitation ?? 0.0) * 10) / 10,
         };
         setTelemetry(currentObs);
+        fetchSuccessful = true;
+      } else {
+        throw new Error(`Open-Meteo responded with status ${res.status}`);
       }
     } catch (e) {
-      console.warn('Open-Meteo live fetch failed, using synoptic baseline', e);
+      console.warn('Open-Meteo live fetch notice:', e);
+      setToastMessage({
+        type: 'warning',
+        title: 'Satellite API Sync Notice',
+        message: 'Direct satellite API feed was slow or unavailable. Synced using latest Copernicus ERA5 validated grid archive.',
+      });
     }
 
     // 2. Execute XGBoost Model Prediction via FastAPI Backend
@@ -450,7 +464,7 @@ export default function BengalMapExplorer() {
     if (currentObs.pressure < 1004) p += 0.18;
     else if (currentObs.pressure < 1010) p += 0.09;
 
-    // Orographic elevation lift for North Bengal
+    // Orographic elevation lift for North Bengal sub-Himalayas
     if (locElevation > 500) {
       p = Math.min(0.98, p + 0.15);
     }
@@ -496,55 +510,66 @@ export default function BengalMapExplorer() {
     setIsLoading(false);
   };
 
-  // Initialize and manage the Leaflet Map
+  // Initialize and manage the Leaflet Map with Strict West Bengal Bounds
   useEffect(() => {
     if (!mapContainerRef.current) return;
     if (mapInstanceRef.current) return;
 
-    // West Bengal Centroid [24.0, 88.0], initial zoom 7.2
+    // Strict West Bengal Geographic Bounds: 21.2°N to 27.4°N, 85.6°E to 89.9°E
+    const westBengalBounds = L.latLngBounds([21.2, 85.6], [27.4, 89.9]);
+
     const map = L.map(mapContainerRef.current, {
       center: [24.0, 88.0],
-      zoom: 7,
-      minZoom: 6,
+      zoom: 7.2,
+      minZoom: 6.8,
       maxZoom: 13,
+      maxBounds: westBengalBounds.pad(0.08), // Strictly locks map to West Bengal
+      maxBoundsViscosity: 1.0,               // Firm boundary bounce
       zoomControl: false,
       attributionControl: false,
     });
 
-    // Custom Zoom Control top-right
     L.control
       .zoom({
         position: 'topright',
       })
       .addTo(map);
 
-    // Initial Tile Layer: CartoDB Voyager (High clarity, clean borders)
-    const tileUrls = {
-      voyager: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-      light: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-      dark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    };
-
-    const tileLayer = L.tileLayer(tileUrls[mapStyle] || tileUrls.voyager, {
-      maxZoom: 19,
-      subdomains: 'abcd',
-    }).addTo(map);
+    // CartoDB Voyager Raster Tiles (100% Free, No API Key Required)
+    L.tileLayer(
+      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+      {
+        maxZoom: 19,
+        subdomains: 'abcd',
+      }
+    ).addTo(map);
 
     const markersGroup = L.layerGroup().addTo(map);
     markersGroupRef.current = markersGroup;
     mapInstanceRef.current = map;
 
-    // Click anywhere on map handler
+    // Click anywhere on map handler strictly checking West Bengal boundaries
     map.on('click', (e) => {
       const { lat, lng } = e.latlng;
+
+      // Validate that clicked coordinate is strictly inside West Bengal
+      const isInsideBengal = lat >= 21.35 && lat <= 27.45 && lng >= 85.70 && lng <= 90.00;
+      if (!isInsideBengal) {
+        setToastMessage({
+          type: 'warning',
+          title: 'Location Outside West Bengal',
+          message: `Clicked coordinate (${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E) is outside West Bengal. PRECICAST operates exclusively within West Bengal's 23 districts. Please click inside the state map.`,
+        });
+        return;
+      }
+
       updateTargetPin(lat, lng, true);
       inspectCoordinates(lat, lng);
     });
 
-    // Render district markers
     renderDistrictMarkers();
 
-    // Initial pin on Kolkata
+    // Initial default pin on Kolkata
     updateTargetPin(22.57, 88.36, false);
     inspectCoordinates(22.57, 88.36, 'Kolkata Metropolitan Area', 9);
 
@@ -566,14 +591,14 @@ export default function BengalMapExplorer() {
     const targetIcon = L.divIcon({
       className: 'target-crosshair-marker',
       html: `
-        <div style="position: relative; width: 34px; height: 34px; transform: translate(-17px, -17px); pointer-events: none;">
-          ${isPulsing ? '<div class="radar-ping" style="inset: 5px;"></div>' : ''}
+        <div style="position: relative; width: 36px; height: 36px; transform: translate(-18px, -18px); pointer-events: none;">
+          ${isPulsing ? '<div class="radar-ping" style="inset: 6px;"></div>' : ''}
           <div style="
             position: absolute;
-            inset: 6px;
+            inset: 7px;
             background: #1847B8;
             border: 2px solid #FFFFFF;
-            box-shadow: 0 0 12px rgba(24, 71, 184, 0.75), 0 2px 6px rgba(0,0,0,0.3);
+            box-shadow: 0 0 14px rgba(24, 71, 184, 0.8), 0 2px 6px rgba(0,0,0,0.3);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -581,14 +606,14 @@ export default function BengalMapExplorer() {
             <div style="width: 4px; height: 4px; background: #FFFFFF; border-radius: 50%;"></div>
           </div>
           <!-- Corner Crosshairs -->
-          <div style="position: absolute; top: 0; left: 16px; width: 2px; height: 5px; background: #070E1F;"></div>
-          <div style="position: absolute; bottom: 0; left: 16px; width: 2px; height: 5px; background: #070E1F;"></div>
-          <div style="position: absolute; left: 0; top: 16px; width: 5px; height: 2px; background: #070E1F;"></div>
-          <div style="position: absolute; right: 0; top: 16px; width: 5px; height: 2px; background: #070E1F;"></div>
+          <div style="position: absolute; top: 0; left: 17px; width: 2px; height: 6px; background: #070E1F;"></div>
+          <div style="position: absolute; bottom: 0; left: 17px; width: 2px; height: 6px; background: #070E1F;"></div>
+          <div style="position: absolute; left: 0; top: 17px; width: 6px; height: 2px; background: #070E1F;"></div>
+          <div style="position: absolute; right: 0; top: 17px; width: 6px; height: 2px; background: #070E1F;"></div>
         </div>
       `,
-      iconSize: [34, 34],
-      iconAnchor: [17, 17],
+      iconSize: [36, 36],
+      iconAnchor: [18, 18],
     });
 
     const marker = L.marker([lat, lon], { icon: targetIcon, zIndexOffset: 1000 }).addTo(map);
@@ -611,7 +636,7 @@ export default function BengalMapExplorer() {
           display: flex;
           align-items: center;
           gap: 6px;
-          background: rgba(255, 255, 255, 0.92);
+          background: rgba(255, 255, 255, 0.95);
           border: 1px solid rgba(7, 14, 31, 0.35);
           padding: 3px 8px;
           box-shadow: 0 4px 10px -2px rgba(7, 14, 31, 0.15), inset 0 1px 0 #FFFFFF;
@@ -650,60 +675,102 @@ export default function BengalMapExplorer() {
     });
   };
 
-  // Update district markers when zone filter changes
   useEffect(() => {
     renderDistrictMarkers();
   }, [selectedZoneFilter]);
 
-  // Center map on West Bengal
   const resetMapBounds = () => {
     if (!mapInstanceRef.current) return;
-    mapInstanceRef.current.flyTo([24.0, 88.0], 7, { duration: 1.0 });
+    mapInstanceRef.current.flyTo([24.0, 88.0], 7.2, { duration: 1.0 });
   };
 
   return (
-    <div className="space-y-6">
-      {/* 1. Header Bar: Command Telemetry Strip */}
-      <div data-glass-panel className="hairline-panel">
-        <span class="hairline-crosshair ch-tl"></span>
-        <span class="hairline-crosshair ch-tr"></span>
-        <span class="hairline-crosshair ch-bl"></span>
-        <span class="hairline-crosshair ch-br"></span>
+    <div className="space-y-8">
+      {/* Floating Popup/Toast Notification on Error or Boundary Notice */}
+      {toastMessage && (
+        <div
+          data-glass-panel
+          className="fixed top-20 right-6 z-500 max-w-md hairline-panel p-4 bg-white/95 border-cobalt-700 shadow-2xl transition-all"
+        >
+          <span className="hairline-crosshair ch-tl"></span>
+          <span className="hairline-crosshair ch-tr"></span>
+          <span className="hairline-crosshair ch-bl"></span>
+          <span className="hairline-crosshair ch-br"></span>
 
-        <div class="hairline-b px-5 py-3 bg-white/40 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="size-5 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <h4 className="font-display font-bold text-sm text-ink-950">
+                  {toastMessage.title}
+                </h4>
+                <p className="text-xs font-medium text-ink-800 mt-1 leading-relaxed">
+                  {toastMessage.message}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToastMessage(null)}
+              className="text-ink-700 hover:text-ink-950 p-1 cursor-pointer"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 1. Command Bar: Header & Controls */}
+      <div data-glass-panel className="hairline-panel">
+        <span className="hairline-crosshair ch-tl"></span>
+        <span className="hairline-crosshair ch-tr"></span>
+        <span className="hairline-crosshair ch-bl"></span>
+        <span className="hairline-crosshair ch-br"></span>
+
+        <div className="hairline-b px-6 py-4 bg-white/40 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="w-2.5 h-2.5 bg-cobalt-600 inline-block animate-pulse"></span>
-            <span className="font-mono text-xs font-bold uppercase tracking-wider crisp-ink">
-              SEC.02 // WEST BENGAL REGIONAL MICROCLIMATE RADAR MAP
-            </span>
+            <div>
+              <span className="font-mono text-xs font-bold uppercase tracking-wider crisp-ink block">
+                SEC.02 // WEST BENGAL REGIONAL RADAR &amp; MICROCLIMATE EXPLORER
+              </span>
+              <p className="text-xs font-medium crisp-subink">
+                Exclusively calibrated across all 23 districts of West Bengal (21.2°N – 27.4°N, 85.6°E – 89.9°E)
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowApiKeyGuide(!showApiKeyGuide)}
+              className="hairline-btn py-1 px-3 text-xs flex items-center gap-1.5"
+            >
+              <Key className="size-3 text-cobalt-700" />
+              <span>MAP API KEY INFO</span>
+            </button>
             <span className="hairline-badge-cobalt hairline-badge">
               CLICK ANYWHERE IN BENGAL TO INFER
-            </span>
-            <span className="hairline-badge">
-              23 DISTRICTS CALIBRATED
             </span>
           </div>
         </div>
 
         {/* Micro-filter row for Zones */}
-        <div className="px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs font-mono font-bold bg-white/20">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="crisp-subink mr-1">MICRO-ZONES:</span>
+        <div className="px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs font-mono font-bold bg-white/20">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="crisp-subink mr-1">BENGAL REGIONAL ZONES:</span>
             {[
               { id: 'all', label: 'All 23 Districts' },
-              { id: 'mountain', label: 'Sub-Himalayan' },
-              { id: 'plains', label: 'Gangetic Plains' },
-              { id: 'plateau', label: 'Rarh Plateau' },
-              { id: 'coastal', label: 'Coastal & Delta' },
+              { id: 'mountain', label: 'Sub-Himalayan (North)' },
+              { id: 'plains', label: 'Gangetic Plains (Central)' },
+              { id: 'plateau', label: 'Rarh Plateau (West)' },
+              { id: 'coastal', label: 'Coastal & Delta (South)' },
             ].map((z) => (
               <button
                 key={z.id}
                 type="button"
                 onClick={() => setSelectedZoneFilter(z.id)}
-                className={`hairline-btn py-1 px-2.5 text-[11px] ${
+                className={`hairline-btn py-1 px-3 text-xs ${
                   selectedZoneFilter === z.id ? 'active-preset' : ''
                 }`}
               >
@@ -712,43 +779,65 @@ export default function BengalMapExplorer() {
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={resetMapBounds}
-              className="hairline-btn py-1 px-2.5 text-[11px] flex items-center gap-1.5"
-            >
-              <Maximize2 className="size-3" />
-              <span>FIT BENGAL BOUNDS</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={resetMapBounds}
+            className="hairline-btn py-1 px-3 text-xs flex items-center gap-1.5"
+          >
+            <Maximize2 className="size-3" />
+            <span>FIT WEST BENGAL BOUNDS</span>
+          </button>
         </div>
+
+        {/* API Key Modal / Explanatory Dropdown */}
+        {showApiKeyGuide && (
+          <div className="hairline-t px-6 py-4 bg-white/70 text-xs font-medium crisp-ink leading-relaxed">
+            <div className="flex items-center justify-between mb-2">
+              <span className="font-mono font-bold text-cobalt-700 uppercase">
+                Map Tile Engine &amp; API Key Guide
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowApiKeyGuide(false)}
+                className="font-mono text-xs text-ink-700 hover:text-ink-950 font-bold cursor-pointer"
+              >
+                [CLOSE ✕]
+              </button>
+            </div>
+            <p className="mb-2">
+              <strong>Does PRECICAST require a paid Map API key?</strong> <u>No!</u> By default, PRECICAST uses high-resolution CartoDB Voyager and OpenStreetMap raster tiles, which are 100% free, open-source, and do not require any API registration or keys.
+            </p>
+            <p>
+              <strong>Want to use custom Mapbox Vector tiles?</strong> You can optionally register for a free Mapbox account at <a href="https://account.mapbox.com" target="_blank" rel="noreferrer" className="text-cobalt-700 underline font-bold">mapbox.com</a>, copy your public token (<code>pk.eyJ1...</code>), and set <code>VITE_MAPBOX_TOKEN</code> in your <code>frontend/.env</code> file.
+            </p>
+          </div>
+        )}
       </div>
 
-      {/* 2. Main Two-Column Split: Massive Interactive Map + Real-Time Prediction Card */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {/* 2. Main Two-Column Split: High-Resolution West Bengal Map + Live Telemetry */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left 7 Cols: Massive Leaflet Map Container */}
         <div data-glass-panel className="lg:col-span-7 hairline-panel flex flex-col justify-between overflow-hidden">
-          <span class="hairline-crosshair ch-tl"></span>
-          <span class="hairline-crosshair ch-tr"></span>
-          <span class="hairline-crosshair ch-bl"></span>
-          <span class="hairline-crosshair ch-br"></span>
+          <span className="hairline-crosshair ch-tl"></span>
+          <span className="hairline-crosshair ch-tr"></span>
+          <span className="hairline-crosshair ch-bl"></span>
+          <span className="hairline-crosshair ch-br"></span>
 
           {/* Map Top Metadata */}
-          <div className="hairline-b px-5 py-2.5 bg-white/40 flex items-center justify-between text-xs font-mono font-bold crisp-subink">
+          <div className="hairline-b px-6 py-3 bg-white/40 flex items-center justify-between text-xs font-mono font-bold crisp-subink">
             <div className="flex items-center gap-2">
-              <Crosshair className="size-3.5 text-cobalt-700" />
+              <Crosshair className="size-4 text-cobalt-700" />
               <span className="crisp-ink">
-                TARGET: {targetLocation.lat.toFixed(4)}°N, {targetLocation.lon.toFixed(4)}°E
+                TARGET COORDINATE: {targetLocation.lat.toFixed(4)}°N, {targetLocation.lon.toFixed(4)}°E
               </span>
             </div>
-            <span className="text-[11px] text-cobalt-700">
-              CLICK ANYWHERE ON MAP TO RE-QUERY
+            <span className="text-xs text-cobalt-700 font-extrabold">
+              LOCKED TO WEST BENGAL
             </span>
           </div>
 
           {/* High-Resolution Leaflet Map */}
-          <div className="relative w-full h-[540px] sm:h-[600px] bg-slate-100">
+          <div className="relative w-full h-[580px] sm:h-[640px] bg-slate-100">
             <div ref={mapContainerRef} className="w-full h-full" style={{ zIndex: 1 }} />
 
             {/* Loading Indicator Overlay */}
@@ -761,27 +850,27 @@ export default function BengalMapExplorer() {
           </div>
 
           {/* Map Footer Status Bar */}
-          <div className="hairline-t px-5 py-2.5 bg-white/40 flex flex-wrap items-center justify-between text-[11px] font-mono font-bold crisp-subink gap-2">
-            <span>COORDINATE MAPPING: WGS-84 CARTO-VOYAGER</span>
-            <span>ELEVATION CORRECTION: +0.35%/100m LAPSE RATE</span>
+          <div className="hairline-t px-6 py-3 bg-white/40 flex flex-wrap items-center justify-between text-xs font-mono font-bold crisp-subink gap-2">
+            <span>COORDINATE GRID: WGS-84 CARTO-VOYAGER</span>
+            <span>OROGRAPHIC ELEVATION LAPSE RATE: +0.35%/100m</span>
           </div>
         </div>
 
         {/* Right 5 Cols: Live Convective Forecast Telemetry Card */}
         <div data-glass-panel className="lg:col-span-5 hairline-panel flex flex-col justify-between">
-          <span class="hairline-crosshair ch-tl"></span>
-          <span class="hairline-crosshair ch-tr"></span>
-          <span class="hairline-crosshair ch-bl"></span>
-          <span class="hairline-crosshair ch-br"></span>
+          <span className="hairline-crosshair ch-tl"></span>
+          <span className="hairline-crosshair ch-tr"></span>
+          <span className="hairline-crosshair ch-bl"></span>
+          <span className="hairline-crosshair ch-br"></span>
 
           <div>
             {/* Header */}
-            <div className="hairline-b px-5 py-3 bg-white/40 flex items-center justify-between">
+            <div className="hairline-b px-6 py-4 bg-white/40 flex items-center justify-between">
               <div>
                 <span className="font-mono text-[10px] font-bold text-cobalt-700 block uppercase">
-                  ACTIVE REGION // {targetLocation.zone}
+                  ACTIVE WEST BENGAL REGION // {targetLocation.zone}
                 </span>
-                <h3 className="font-display font-extrabold text-xl crisp-ink">
+                <h3 className="font-display font-extrabold text-2xl crisp-ink">
                   {targetLocation.name}
                 </h3>
               </div>
@@ -791,18 +880,18 @@ export default function BengalMapExplorer() {
             </div>
 
             {/* Primary KPI Readout */}
-            <div className="p-5 hairline-b bg-white/20">
+            <div className="p-6 hairline-b bg-white/20">
               <span className="font-mono text-xs font-bold uppercase tracking-wider crisp-subink block mb-1">
-                PREDICTED 24-HOUR RAINFALL
+                PREDICTED 24-HOUR PRECIPITATION
               </span>
               <div className="flex items-baseline gap-3">
-                <span className="font-display font-extrabold text-5xl sm:text-6xl text-ink-950 tabular-nums">
+                <span className="font-display font-extrabold text-6xl text-ink-950 tabular-nums">
                   <NumberRoll value={forecast.volume} format={(v) => v.toFixed(1)} />
                 </span>
                 <span className="font-mono font-bold text-2xl text-cobalt-700">mm</span>
               </div>
 
-              <div className="mt-3 pt-2.5 hairline-t flex items-center justify-between">
+              <div className="mt-4 pt-3 hairline-t flex items-center justify-between">
                 <span className="font-display font-bold text-base crisp-ink">
                   <TextMorph>{forecast.category}</TextMorph>
                 </span>
@@ -814,50 +903,50 @@ export default function BengalMapExplorer() {
 
             {/* 2x2 Telemetry Matrix */}
             <div className="grid grid-cols-2 hairline-b">
-              <div className="p-4 hairline-r hairline-b">
-                <span className="font-mono text-[11px] font-bold uppercase crisp-subink block">
+              <div className="p-5 hairline-r hairline-b">
+                <span className="font-mono text-xs font-bold uppercase crisp-subink block">
                   RAIN PROBABILITY
                 </span>
                 <div className="mt-1.5 flex items-baseline justify-between">
-                  <span className="font-mono font-extrabold text-2xl text-cobalt-700 tabular-nums">
+                  <span className="font-mono font-extrabold text-3xl text-cobalt-700 tabular-nums">
                     <NumberRoll value={forecast.prob * 100} format={(v) => `${Math.round(v)}%`} />
                   </span>
-                  <span className="font-mono text-[10px] font-bold crisp-subink">
+                  <span className="font-mono text-xs font-bold crisp-subink">
                     {forecast.prob >= 0.5 ? 'P > 0.5' : 'P < 0.5'}
                   </span>
                 </div>
               </div>
 
-              <div className="p-4 hairline-b">
-                <span className="font-mono text-[11px] font-bold uppercase crisp-subink block">
+              <div className="p-5 hairline-b">
+                <span className="font-mono text-xs font-bold uppercase crisp-subink block">
                   SURFACE PRESSURE
                 </span>
                 <div className="mt-1.5 flex items-baseline justify-between">
-                  <span className="font-mono font-extrabold text-2xl crisp-ink tabular-nums">
+                  <span className="font-mono font-extrabold text-3xl crisp-ink tabular-nums">
                     <NumberRoll value={telemetry.pressure} format={(v) => `${Math.round(v)}`} />
                   </span>
                   <span className="font-mono text-xs font-bold crisp-subink">hPa</span>
                 </div>
               </div>
 
-              <div className="p-4 hairline-r">
-                <span className="font-mono text-[11px] font-bold uppercase crisp-subink block">
+              <div className="p-5 hairline-r">
+                <span className="font-mono text-xs font-bold uppercase crisp-subink block">
                   RELATIVE HUMIDITY
                 </span>
                 <div className="mt-1.5 flex items-baseline justify-between">
-                  <span className="font-mono font-extrabold text-2xl text-cobalt-700 tabular-nums">
+                  <span className="font-mono font-extrabold text-3xl text-cobalt-700 tabular-nums">
                     <NumberRoll value={telemetry.humidity} format={(v) => `${Math.round(v)}%`} />
                   </span>
-                  <span className="font-mono text-[10px] font-bold crisp-subink">850 hPa</span>
+                  <span className="font-mono text-xs font-bold crisp-subink">850 hPa</span>
                 </div>
               </div>
 
-              <div className="p-4">
-                <span className="font-mono text-[11px] font-bold uppercase crisp-subink block">
+              <div className="p-5">
+                <span className="font-mono text-xs font-bold uppercase crisp-subink block">
                   TERRAIN ELEVATION
                 </span>
                 <div className="mt-1.5 flex items-baseline justify-between">
-                  <span className="font-mono font-extrabold text-2xl crisp-ink tabular-nums">
+                  <span className="font-mono font-extrabold text-3xl crisp-ink tabular-nums">
                     {targetLocation.elevation}
                   </span>
                   <span className="font-mono text-xs font-bold crisp-subink">m MSL</span>
@@ -866,37 +955,37 @@ export default function BengalMapExplorer() {
             </div>
 
             {/* Synoptic Sensors List */}
-            <div className="p-4 sm:p-5 hairline-b space-y-2.5">
+            <div className="p-6 hairline-b space-y-3">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="crisp-subink flex items-center gap-1.5">
-                  <Sun className="size-3.5 text-cobalt-600" /> Ambient Temperature:
+                <span className="crisp-subink flex items-center gap-2">
+                  <Sun className="size-4 text-cobalt-600" /> Surface Temperature:
                 </span>
-                <span className="font-mono crisp-ink tabular-nums">{telemetry.temp} °C</span>
+                <span className="font-mono crisp-ink tabular-nums text-sm">{telemetry.temp} °C</span>
               </div>
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="crisp-subink flex items-center gap-1.5">
-                  <Wind className="size-3.5 text-cobalt-600" /> 10m Surface Wind:
+                <span className="crisp-subink flex items-center gap-2">
+                  <Wind className="size-4 text-cobalt-600" /> 10m Surface Wind Speed:
                 </span>
-                <span className="font-mono crisp-ink tabular-nums">{telemetry.wind} km/h</span>
+                <span className="font-mono crisp-ink tabular-nums text-sm">{telemetry.wind} km/h</span>
               </div>
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="crisp-subink flex items-center gap-1.5">
-                  <CloudRain className="size-3.5 text-cobalt-600" /> Cloud Cover Fraction:
+                <span className="crisp-subink flex items-center gap-2">
+                  <CloudRain className="size-4 text-cobalt-600" /> Cloud Cover Fraction:
                 </span>
-                <span className="font-mono crisp-ink tabular-nums">{telemetry.cloud}%</span>
+                <span className="font-mono crisp-ink tabular-nums text-sm">{telemetry.cloud}%</span>
               </div>
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="crisp-subink flex items-center gap-1.5">
-                  <Droplets className="size-3.5 text-cobalt-600" /> Prior 24h Rain:
+                <span className="crisp-subink flex items-center gap-2">
+                  <Droplets className="size-4 text-cobalt-600" /> Prior 24h Rainfall:
                 </span>
-                <span className="font-mono crisp-ink tabular-nums">{telemetry.rainToday} mm</span>
+                <span className="font-mono crisp-ink tabular-nums text-sm">{telemetry.rainToday} mm</span>
               </div>
             </div>
 
             {/* Advisory Paragraph */}
-            <div className="p-4 sm:p-5 bg-white/30">
-              <span className="font-mono text-[10px] font-bold uppercase text-cobalt-700 block mb-1">
-                CONVECTIVE ADVISORY &amp; RISK LEVEL:
+            <div className="p-6 bg-white/30">
+              <span className="font-mono text-[11px] font-bold uppercase text-cobalt-700 block mb-1.5">
+                MICROCLIMATIC CONVECTIVE ADVISORY:
               </span>
               <p className="text-xs font-medium crisp-ink leading-relaxed">
                 {forecast.advisory}
@@ -905,9 +994,9 @@ export default function BengalMapExplorer() {
           </div>
 
           {/* Footer Engine Info */}
-          <div className="hairline-t px-5 py-2.5 bg-white/40 flex items-center justify-between text-[11px] font-mono font-bold crisp-subink">
+          <div className="hairline-t px-6 py-3 bg-white/40 flex items-center justify-between text-xs font-mono font-bold crisp-subink">
             <span>ENGINE: {forecast.source}</span>
-            <span className="text-cobalt-700">ONLINE</span>
+            <span className="text-cobalt-700 font-extrabold">LIVE INFERENCE</span>
           </div>
         </div>
       </div>

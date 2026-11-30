@@ -23,7 +23,7 @@ export default function HistoricalAnalytics() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* 1. Header Banner */}
       <div data-glass-panel className="hairline-panel">
         <span className="hairline-crosshair ch-tl"></span>
@@ -34,7 +34,7 @@ export default function HistoricalAnalytics() {
         <div className="hairline-b px-6 py-4 flex flex-wrap items-center justify-between gap-3 bg-white/40">
           <div>
             <span className="font-mono text-xs font-bold text-cobalt-700 block uppercase tracking-wider">
-              SEC.04 // CLIMATOLOGICAL RECORD &amp; RAINFALL TRENDS
+              SEC.04 // CLIMATOLOGICAL RECORD & RAINFALL TRENDS
             </span>
             <h2 className="font-display font-extrabold text-2xl sm:text-3xl crisp-ink">
               16-Year West Bengal Historical Archives (2010–2026)
@@ -47,7 +47,7 @@ export default function HistoricalAnalytics() {
       </div>
 
       {/* 2. Overview Stat Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <HairlineCard>
           <div className="flex items-center gap-2 text-cobalt-700 mb-2 font-mono text-xs font-bold uppercase">
             <Calendar size={18} />

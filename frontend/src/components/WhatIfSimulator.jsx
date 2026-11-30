@@ -161,9 +161,9 @@ export default function WhatIfSimulator() {
   }, [inputs]);
 
   return (
-    <div className="space-y-6">
-      {/* Outer Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div className="space-y-8">
+      {/* Outer Grid with Generous Spacing */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left 7 Cols: Atmospheric Feature Inputs (Faithfully matching user Image 1) */}
         <div data-glass-panel className="lg:col-span-7 hairline-panel flex flex-col justify-between">
           <span className="hairline-crosshair ch-tl"></span>

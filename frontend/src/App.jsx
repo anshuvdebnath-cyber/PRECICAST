@@ -55,16 +55,16 @@ export default function App() {
       <RefractedGlassBackground />
 
       {/* 2. Architectural Hairline Outer Frame Rails */}
-      <div className="fixed inset-y-0 left-3 sm:left-6 w-px bg-ink-950/15 pointer-events-none z-20 hidden xl:block" />
-      <div className="fixed inset-y-0 right-3 sm:right-6 w-px bg-ink-950/15 pointer-events-none z-20 hidden xl:block" />
+      <div className="fixed inset-y-0 left-2 sm:left-4 w-px bg-ink-950/15 pointer-events-none z-20 hidden 2xl:block" />
+      <div className="fixed inset-y-0 right-2 sm:right-4 w-px bg-ink-950/15 pointer-events-none z-20 hidden 2xl:block" />
 
-      {/* 3. Main Application Shell */}
-      <div className="relative z-10 min-h-screen flex flex-col justify-between w-full max-w-6xl mx-auto px-4 sm:px-6">
+      {/* 3. Main Application Shell: Expanded Width for Generous Spacing and Breathing Room */}
+      <div className="relative z-10 min-h-screen flex flex-col justify-between w-full max-w-[1400px] mx-auto px-4 sm:px-8 xl:px-10">
         {/* Top Command Bar & Segmented Tab Navigation */}
         <FloatingNavbar activeTab={activeTab} setActiveTab={setActiveTab} />
 
-        {/* Tab Viewport */}
-        <main key={activeTab} className="tab-view flex-1 py-4">
+        {/* Tab Viewport with Generous Vertical Spacing */}
+        <main key={activeTab} className="tab-view flex-1 py-6">
           <TabErrorBoundary key={activeTab}>
             {activeTab === 'forecast' && <LiveForecastHero />}
             {activeTab === 'bengal-map' && <BengalMapExplorer />}

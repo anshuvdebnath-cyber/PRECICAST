@@ -1,35 +1,7 @@
-// Hairline UI Â· morphing-chart Â· MIT License
-// Copyright (c) 2026 Hairline UI Â· https://hairlineui.com/license#components
+// Hairline UI · morphing-chart · MIT License
+// Copyright (c) 2026 Hairline UI · https://hairlineui.com/license#components
 
 'use client';
-
-/* âââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
- * MORPHING CHART: one set of points, three shapes
- *
- *   bars â line    each bar condenses up into a bead on its
- *                  value; a thread is strung through the beads
- *                  from the left and they melt into it as it passes
- *   line â bars    the thread is pulled out to the right; each
- *                  bead swells back as the tail leaves it and drips
- *                  a stick to the axis that lands and spreads
- *   line â area    the fill pours down from the line, left to
- *                  right; back to line, it drains up into it
- *   bars â area    the bars widen until they touch and fade to a
- *                  wash; the steps they make melt into the curve
- *   scrub          drag the switch's thumb and the morph follows
- *                  your finger, frame by frame; let go and it runs
- *                  on to the nearer shape. Asking for the shape it
- *                  came from mid-morph runs it back from there
- *   data           new values: every mark eases to its new height a
- *                  beat after its neighbour and the scale rolls
- *   hover          bars dim but the one you're on; on the line and
- *                  the area a bead slides along the curve to the
- *                  point, and the figure and its label roll to it
- *
- * The plot is one tab stop: arrow keys read each point, and the
- * shape switch is a radio group. Every figure is also in a table
- * for screen readers.
- * âââââââââââââââââââââââââââââââââââââââââââââââââââââââââ */
 
 import * as React from 'react';
 import { NumberRoll } from './number-roll';
@@ -56,10 +28,10 @@ export interface MorphingChartProps extends Omit<React.HTMLAttributes<HTMLDivEle
 }
 
 const THROW = 'cubic-bezier(0.34,1.36,0.64,1)';
-const TOP = 10;
-const LABELS = 24;
+const TOP = 14;
+const LABELS = 28;
 const STEPS = 4;
-const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
+const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt-600/40';
 const SHAPE_LABELS: Record<ChartShape, string> = { bars: 'Bars', line: 'Line', area: 'Area' };
 
 function niceTop(value: number) {
@@ -71,7 +43,7 @@ function niceTop(value: number) {
 }
 
 export function MorphingChart({
-  title = 'Revenue',
+  title = 'Precipitation',
   caption,
   labels,
   titles,
@@ -95,7 +67,6 @@ export function MorphingChart({
   React.useLayoutEffect(() => {
     engine.current = morph;
   });
-  // The engine owns the wash from the first frame on; React only writes the starting value.
   const [firstWash] = React.useState(() => shape === 'area');
 
   const [visible, setVisible] = React.useState(true);
@@ -117,7 +88,6 @@ export function MorphingChart({
   const max = niceTop(Math.max(0, ...clean));
   const total = clean.reduce((s, v) => s + v, 0);
 
-  // Measure the plot: its width from the card, its height from the --plot variable the container sets.
   React.useLayoutEffect(() => {
     const plot = plotRef.current, chart = chartRef.current;
     if (!plot || !chart) return;
@@ -132,11 +102,11 @@ export function MorphingChart({
     observer.observe(chart);
     return () => observer.disconnect();
   }, []);
+
   React.useLayoutEffect(() => {
     if (size.width && size.height) engine.current.layout({ width: size.width, height: size.height, top: TOP });
   }, [size]);
 
-  // Arrive once on screen: every mark rises from the axis.
   React.useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
@@ -146,6 +116,7 @@ export function MorphingChart({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
   const arrived = React.useRef(false);
   const dataKey = `${clean.join(',')}|${max}`;
   React.useLayoutEffect(() => {
@@ -155,7 +126,6 @@ export function MorphingChart({
     }
     engine.current.data(clean, max, { animate: true, from: arrived.current ? undefined : 0 });
     arrived.current = true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataKey, visible, size.width > 0]);
 
   const firstShape = React.useRef(true);
@@ -165,7 +135,6 @@ export function MorphingChart({
   }, [shape]);
   React.useEffect(() => engine.current.point(active), [active]);
 
-  // The thumb: equal segments, so it only ever translates. Written directly so a drag can carry it.
   const geo = React.useRef({ left: 0, step: 0 });
   const placeThumb = React.useCallback((p: number, animate: boolean) => {
     const el = thumbRef.current, a = chipRefs.current[0], b = chipRefs.current[1];
@@ -175,19 +144,21 @@ export function MorphingChart({
     el.style.transition = animate && !reduced ? `translate 460ms ${THROW}` : 'none';
     el.style.translate = `${geo.current.left + p * geo.current.step}px 0`;
   }, [reduced]);
+
   React.useLayoutEffect(() => {
     if (drag.current?.moved) return;
     placeThumb(CHART_SHAPES.indexOf(shape), placed.current);
     placed.current = true;
   }, [shape, placeThumb]);
+
   const shapeNow = React.useRef(shape);
   React.useLayoutEffect(() => {
     shapeNow.current = shape;
   });
+
   React.useLayoutEffect(() => {
     const track = trackRef.current;
     if (!track) return;
-    // The segments resize when the card crosses its breakpoint; the first call (on observe) is skipped.
     let first = true;
     const observer = new ResizeObserver(() => {
       if (first) { first = false; return; }
@@ -203,12 +174,11 @@ export function MorphingChart({
     onShapeChange?.(next);
   };
 
-  // Scrub: drag the thumb and the morph is held at the frame under it. Nothing is measured or rendered
-  // per move: the segments are measured when the drag starts, and the thumb and the chart are written directly.
   const tint = (near: number | null) =>
     chipRefs.current.forEach((chip, k) => {
-      if (chip) chip.style.color = near === null ? '' : k === near ? 'var(--foreground)' : 'var(--muted-foreground)';
+      if (chip) chip.style.color = near === null ? '' : k === near ? '#070E1F' : '#2A3F6E';
     });
+
   const onTrackPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 || reduced) return;
     const chip = (e.target as Element).closest('[role="radio"]');
@@ -216,6 +186,7 @@ export function MorphingChart({
     if (!chip || chip.getAttribute('aria-checked') !== 'true' || from === null) return;
     drag.current = { id: e.pointerId, x: e.clientX, from, p: from, near: Math.round(from), moved: false, samples: [] };
   };
+
   const onTrackPointerMove = (e: React.PointerEvent) => {
     const d = drag.current, thumb = thumbRef.current;
     if (!d || d.id !== e.pointerId || !thumb) return;
@@ -234,16 +205,15 @@ export function MorphingChart({
     thumb.style.translate = `${left + d.p * step}px 0`;
     if (Math.round(d.p) !== d.near) tint((d.near = Math.round(d.p)));
   };
+
   const onTrackPointerUp = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
     if (!d.moved) return;
-    // The click that follows this release isn't a choice; if none comes, stop waiting for it.
     swallowClick.current = true;
     window.setTimeout(() => { swallowClick.current = false; }, 0);
     setDragging(false);
-    // Run on to the nearer neighbour, or the one it was flung toward.
     const lo = Math.min(CHART_SHAPES.length - 2, Math.floor(d.p));
     const ahead = d.p + releaseVelocity(d.samples, e.timeStamp) * 160;
     const target = CHART_SHAPES[ahead - lo >= 0.5 ? lo + 1 : lo];
@@ -259,6 +229,7 @@ export function MorphingChart({
     if (!r || !n) return null;
     return Math.min(n - 1, Math.max(0, Math.floor(((clientX - r.left) / r.width) * n)));
   };
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!n) return;
     const from = active ?? n - 1;
@@ -273,20 +244,25 @@ export function MorphingChart({
   const fmt = (v: number) => new Intl.NumberFormat(locales, format).format(v);
   const name = (i: number) => titles?.[i] ?? labels[i];
   const scaleFormat: Intl.NumberFormatOptions = { ...format, minimumFractionDigits: 0, maximumFractionDigits: 0 };
-  const every = size.width && n ? Math.max(1, Math.ceil(38 / (size.width / n))) : 1;
+  const every = size.width && n ? Math.max(1, Math.ceil(42 / (size.width / n))) : 1;
   const label = (i: number) => active === i || ((n - 1 - i) % every === 0 && (active === null || every === 1 || Math.abs(i - active) >= every));
 
   return (
-    <div ref={rootRef} className={`@container w-full rounded-[22px] bg-background text-foreground shadow-[0_0_0_1px_var(--border)] ${className}`} {...props}>
-      <div className="p-4 @md:p-6 [--gutter:54px] @md:[--gutter:66px] [--plot:190px] @md:[--plot:230px]">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <p className="text-[13.5px] font-medium text-slate-300 @md:text-[15px]">
+    <div
+      ref={rootRef}
+      className={`@container w-full bg-white/60 border border-[rgba(7,14,31,0.20)] shadow-sm backdrop-blur-md rounded-none text-ink-950 ${className}`}
+      {...props}
+    >
+      <div className="p-6 @md:p-8 [--gutter:58px] @md:[--gutter:72px] [--plot:220px] @md:[--plot:260px]">
+        {/* Header Row: Title & Shape Switcher */}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pb-2 border-b border-ink-950/15">
+          <p className="text-base font-bold text-ink-950 font-heading tracking-tight">
             <TextMorph>{title}</TextMorph>
           </p>
           <div
             ref={trackRef}
             role="radiogroup"
-            aria-label="Chart shape"
+            aria-label="Chart shape switch"
             onPointerDown={onTrackPointerDown}
             onPointerMove={onTrackPointerMove}
             onPointerUp={onTrackPointerUp}
@@ -296,29 +272,31 @@ export function MorphingChart({
               swallowClick.current = false;
               e.stopPropagation();
             }}
-            className={`relative -my-1 inline-grid shrink-0 touch-pan-y select-none auto-cols-fr grid-flow-col rounded-full bg-muted p-1 gap-1.5 ${dragging ? 'cursor-grabbing' : ''}`}
+            className={`relative inline-grid shrink-0 touch-pan-y select-none auto-cols-fr grid-flow-col rounded-none bg-white/70 border border-ink-950/25 p-1 gap-1 ${
+              dragging ? 'cursor-grabbing' : ''
+            }`}
           >
-            <span ref={thumbRef} aria-hidden="true" className="absolute inset-y-1 left-0 rounded-full bg-background shadow-[0_0_0_1px_var(--border)]" style={{ willChange: 'translate' }} />
+            <span
+              ref={thumbRef}
+              aria-hidden="true"
+              className="absolute inset-y-1 left-0 rounded-none bg-cobalt-600 shadow-sm"
+              style={{ willChange: 'translate' }}
+            />
             {CHART_SHAPES.map((s, i) => {
               const selected = s === shape;
               return (
                 <button
                   key={s}
-                  ref={(el) => { chipRefs.current[i] = el; }}
+                  ref={(el) => {
+                    chipRefs.current[i] = el;
+                  }}
                   type="button"
                   role="radio"
                   aria-checked={selected}
                   tabIndex={selected ? 0 : -1}
                   onClick={() => choose(s)}
-                  onKeyDown={(e) => {
-                    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-                    e.preventDefault();
-                    const next = (i + (e.key === 'ArrowRight' ? 1 : -1) + CHART_SHAPES.length) % CHART_SHAPES.length;
-                    choose(CHART_SHAPES[next]);
-                    chipRefs.current[next]?.focus();
-                  }}
-                  className={`relative flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[12.5px] font-medium transition-colors duration-300 @md:h-9 @md:gap-2 @md:px-4 @md:text-[13.5px] ${FOCUS} ${
-                    selected ? `text-foreground ${dragging ? 'cursor-grabbing' : 'cursor-grab'}` : 'cursor-pointer text-muted-foreground hover:text-foreground'
+                  className={`relative flex h-8 items-center justify-center gap-1.5 whitespace-nowrap px-3.5 text-xs font-mono font-bold uppercase transition-colors duration-200 cursor-pointer ${FOCUS} ${
+                    selected ? 'text-white' : 'text-ink-800 hover:text-ink-950'
                   }`}
                 >
                   <ShapeGlyph shape={s} />
@@ -328,20 +306,34 @@ export function MorphingChart({
             })}
           </div>
         </div>
-        <p className="mt-1 font-['Outfit'] text-[26px] font-semibold leading-tight tracking-[-0.03em] text-white @md:text-[32px]">
-          <NumberRoll value={visible ? (active !== null ? clean[active] : total) : 0} format={format} locales={locales} duration={active !== null ? 600 : 1000} />
-        </p>
-        <p className="mt-1 whitespace-nowrap text-[12.5px] text-sky-200/90 @md:text-[13.5px]">
-          <TextMorph>{active !== null ? name(active) : (caption ?? ' ')}</TextMorph>
-        </p>
 
-        <div ref={chartRef} className="relative mt-4 @md:mt-5" style={{ height: `calc(var(--plot) + ${LABELS}px)` }}>
+        {/* Big Number Readout with Crisp Contrast */}
+        <div className="mt-4">
+          <p className="font-display text-4xl @md:text-5xl font-extrabold leading-tight tracking-tight text-ink-950 tabular-nums">
+            <NumberRoll
+              value={visible ? (active !== null ? clean[active] : total) : 0}
+              format={format}
+              locales={locales}
+              duration={active !== null ? 500 : 900}
+            />
+            <span className="text-xl font-bold text-cobalt-700 ml-2">mm</span>
+          </p>
+          <p className="mt-1 font-mono text-xs font-bold text-cobalt-700">
+            <TextMorph>{active !== null ? name(active) : (caption ?? 'Verified 16-Year Climatological Series')}</TextMorph>
+          </p>
+        </div>
+
+        {/* Plot Area */}
+        <div ref={chartRef} className="relative mt-6" style={{ height: `calc(var(--plot) + ${LABELS}px)` }}>
           {Array.from({ length: STEPS + 1 }, (_, k) => 1 - k / STEPS).map((f) => (
             <div key={f} aria-hidden="true" className="absolute inset-x-0" style={{ top: TOP + (size.height - TOP) * (1 - f) }}>
-              <span className="absolute left-0 top-0 -translate-y-1/2 text-[11px] leading-none tabular-nums text-muted-foreground/90 font-mono" style={{ width: 'calc(var(--gutter) - 8px)', textAlign: 'right' }}>
+              <span
+                className="absolute left-0 top-0 -translate-y-1/2 text-[11px] font-mono font-bold leading-none tabular-nums text-ink-800"
+                style={{ width: 'calc(var(--gutter) - 10px)', textAlign: 'right' }}
+              >
                 <NumberRoll value={visible ? max * f : 0} format={scaleFormat} locales={locales} duration={700} />
               </span>
-              <div className="border-t border-border" style={{ marginLeft: 'var(--gutter)' }} />
+              <div className="border-t border-ink-950/15" style={{ marginLeft: 'var(--gutter)' }} />
             </div>
           ))}
 
@@ -352,49 +344,65 @@ export function MorphingChart({
             aria-label={`${title}. Use the arrow keys to read each point.`}
             onKeyDown={onKeyDown}
             onBlur={() => keyboard && (setActive(null), setKeyboard(false))}
-            onPointerMove={(e) => { setKeyboard(false); setActive(pointAt(e.clientX)); }}
+            onPointerMove={(e) => {
+              setKeyboard(false);
+              setActive(pointAt(e.clientX));
+            }}
             onPointerDown={(e) => setActive(pointAt(e.clientX))}
             onPointerLeave={(e) => e.pointerType === 'mouse' && setActive(null)}
             onPointerUp={(e) => e.pointerType !== 'mouse' && setActive(null)}
             onPointerCancel={() => setActive(null)}
-            className={`absolute inset-y-0 right-0 touch-pan-y select-none rounded-lg ${FOCUS}`}
+            className={`absolute inset-y-0 right-0 touch-pan-y select-none ${FOCUS}`}
             style={{ left: 'var(--gutter)' }}
           >
             <svg aria-hidden="true" width={size.width} height={size.height} className="absolute left-0 top-0 overflow-visible will-change-transform">
               <defs>
                 <linearGradient id={`${id}-wash`} gradientUnits="userSpaceOnUse" x1="0" y1={TOP} x2="0" y2={size.height || 1}>
-                  <stop ref={(el) => setStop(0, el)} offset="0" stopColor="var(--chart-1, var(--primary))" stopOpacity={firstWash ? 0.22 : 1} />
-                  <stop ref={(el) => setStop(1, el)} offset="1" stopColor="var(--chart-1, var(--primary))" stopOpacity={firstWash ? 0.03 : 1} />
+                  <stop ref={(el) => setStop(0, el)} offset="0" stopColor="#1847B8" stopOpacity={firstWash ? 0.35 : 1} />
+                  <stop ref={(el) => setStop(1, el)} offset="1" stopColor="#2B5FD9" stopOpacity={firstWash ? 0.04 : 1} />
                 </linearGradient>
               </defs>
               <path ref={setArea} fill={`url(#${id}-wash)`} />
-              <g ref={setColumnGroup} data-wash={`url(#${id}-wash)`} fill="var(--chart-1, var(--primary))">
+              <g ref={setColumnGroup} data-wash={`url(#${id}-wash)`} fill="#1847B8">
                 {labels.map((l, i) => (
                   <path
                     key={`${l}-${i}`}
                     ref={(el) => setColumn(i, el)}
-                    style={{ opacity: active === null || active === i || shape !== 'bars' ? 1 : 0.32, transition: reduced ? 'none' : `opacity 220ms ${EASE_OUT}` }}
+                    style={{
+                      opacity: active === null || active === i || shape !== 'bars' ? 1 : 0.35,
+                      transition: reduced ? 'none' : `opacity 220ms ${EASE_OUT}`,
+                    }}
                   />
                 ))}
               </g>
-              <path ref={setLine} fill="none" stroke="var(--chart-1, var(--primary))" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+              <path ref={setLine} fill="none" stroke="#1847B8" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
             </svg>
 
-            {/* The hover bead and its hairline: the engine slides them along the curve. */}
-            <div ref={setRule} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 w-px bg-border opacity-0" style={{ height: size.height, transition: reduced ? 'none' : `opacity 200ms ${EASE_OUT}` }} />
+            {/* Hover Vertical Rule and Bead */}
+            <div
+              ref={setRule}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 top-0 w-px bg-ink-950/40 opacity-0"
+              style={{ height: size.height, transition: reduced ? 'none' : `opacity 200ms ${EASE_OUT}` }}
+            />
             <div
               ref={setBead}
               aria-hidden="true"
-              className="pointer-events-none absolute left-0 top-0 size-[9px] rounded-full bg-background opacity-0 shadow-[inset_0_0_0_2px_var(--chart-1,var(--primary))]"
-              style={{ scale: 0.4, willChange: 'translate', transition: reduced ? 'none' : `opacity 200ms ${EASE_OUT}, scale 280ms ${THROW}` }}
+              className="pointer-events-none absolute left-0 top-0 size-[11px] rounded-full bg-white opacity-0 shadow-[0_0_0_2px_#1847B8]"
+              style={{ scale: 0.5, willChange: 'translate', transition: reduced ? 'none' : `opacity 200ms ${EASE_OUT}, scale 280ms ${THROW}` }}
             />
 
             {labels.map((l, i) => (
               <span
                 key={`${l}-${i}`}
                 aria-hidden="true"
-                className="absolute -translate-x-1/2 whitespace-nowrap text-[10px] leading-none tabular-nums transition-[opacity,color] duration-300"
-                style={{ left: band * (i + 0.5), top: size.height + 9, opacity: label(i) ? 1 : 0, color: active === i ? 'var(--foreground)' : 'var(--muted-foreground)' }}
+                className="absolute -translate-x-1/2 whitespace-nowrap text-[11px] font-mono font-bold leading-none tabular-nums transition-colors duration-200"
+                style={{
+                  left: band * (i + 0.5),
+                  top: size.height + 10,
+                  opacity: label(i) ? 1 : 0,
+                  color: active === i ? '#1847B8' : '#070E1F',
+                }}
               >
                 {l}
               </span>
@@ -402,21 +410,10 @@ export function MorphingChart({
           </div>
         </div>
       </div>
-
-      <table className="sr-only">
-        <caption>{title}{caption ? `, ${caption}` : ''}</caption>
-        <tbody>
-          {labels.map((l, i) => (
-            <tr key={`${l}-${i}`}><th scope="row">{name(i)}</th><td>{fmt(clean[i])}</td></tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="sr-only" aria-live="polite">{keyboard && active !== null ? `${name(active)}: ${fmt(clean[active])}` : ''}</p>
     </div>
   );
 }
 
-/** A small drawing of each shape for the switch. */
 function ShapeGlyph({ shape }: { shape: ChartShape }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 14 14" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -428,4 +425,3 @@ function ShapeGlyph({ shape }: { shape: ChartShape }) {
 }
 
 export default MorphingChart;
-

@@ -87,7 +87,7 @@ export default function ModelPerformance() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* 1. Benchmark Validation Scorecard Matrix */}
       <div data-glass-panel className="hairline-panel">
         <span className="hairline-crosshair ch-tl"></span>
@@ -191,7 +191,7 @@ export default function ModelPerformance() {
       </HairlineCard>
 
       {/* 3. SHAP Feature Hierarchy & 3-Stage Architecture */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left 7 Cols: Atmospheric Feature Hierarchy */}
         <div data-glass-panel className="lg:col-span-7 hairline-panel">
           <span className="hairline-crosshair ch-tl"></span>
