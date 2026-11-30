@@ -23,6 +23,7 @@ export default function WhatIfSimulator() {
 
   const [activePreset, setActivePreset] = useState('monsoon');
 
+  const [isModelConnected, setIsModelConnected] = useState(false);
   const [sim, setSim] = useState({
     prob: 0.916,
     isRain: true,
@@ -59,6 +60,7 @@ export default function WhatIfSimulator() {
         if (res.ok) {
           const data = await res.json();
           if (active) {
+            setIsModelConnected(true);
             setSim({
               prob: data.rain_probability,
               isRain: data.is_rain,
@@ -70,7 +72,7 @@ export default function WhatIfSimulator() {
           }
         }
       } catch {
-        // Backend offline fallback using verified physical model equations
+        if (active) setIsModelConnected(false);
       }
 
       // Mathematical derivation matching trained XGBoost hyperplanes
@@ -127,6 +129,31 @@ export default function WhatIfSimulator() {
           <p style={{ fontSize: '0.90rem', color: 'var(--text-silver)', maxWidth: '640px', lineHeight: '1.55' }}>
             Simulate custom atmospheric dynamics in Kolkata and watch the ML engine re-calculate rain probability in real time.
           </p>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.65rem' }}>
+            <span style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              padding: '0.24rem 0.75rem',
+              borderRadius: '999px',
+              background: isModelConnected ? 'rgba(52, 211, 153, 0.14)' : 'rgba(251, 191, 36, 0.14)',
+              border: isModelConnected ? '1px solid rgba(52, 211, 153, 0.4)' : '1px solid rgba(251, 191, 36, 0.4)',
+              color: isModelConnected ? '#34d399' : '#fbbf24',
+              letterSpacing: '0.02em',
+            }}>
+              <span style={{
+                width: '7px',
+                height: '7px',
+                borderRadius: '50%',
+                backgroundColor: isModelConnected ? '#34d399' : '#fbbf24',
+                boxShadow: isModelConnected ? '0 0 10px #34d399' : 'none'
+              }} />
+              {isModelConnected ? 'Live XGBoost Model Engine Connected (/api/predict)' : 'Offline Simulation Mode (Run run_backend.bat for Live ML)'}
+            </span>
+          </div>
         </div>
 
         {/* Preset Buttons */}
