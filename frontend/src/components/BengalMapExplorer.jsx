@@ -283,31 +283,35 @@ export const BENGAL_DISTRICTS = [
   },
 ];
 
-// 100% Free Open Map Tile Providers (Zero API keys, zero payments required)
+// 100% Free Open Map Tile Providers (Zero API keys, zero watermarks, zero payments required)
 const FREE_MAP_PROVIDERS = {
-  voyager: {
-    name: 'Voyager (Clean)',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+  osm: {
+    name: 'OpenStreetMap (Default)',
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     maxZoom: 19,
-    subdomains: 'abcd',
+    subdomains: '',
+    attribution: '© OpenStreetMap contributors',
+  },
+  esri_street: {
+    name: 'Esri Street (Clean)',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    maxZoom: 19,
+    subdomains: '',
+    attribution: 'Tiles © Esri',
   },
   satellite: {
-    name: 'Satellite (Esri Free)',
+    name: 'Satellite (Esri Imagery)',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     maxZoom: 18,
     subdomains: '',
-  },
-  osm: {
-    name: 'OpenStreetMap',
-    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    maxZoom: 19,
-    subdomains: 'abc',
+    attribution: 'Tiles © Esri Imagery',
   },
   topo: {
-    name: 'Topographic',
+    name: 'Topographic (Relief)',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
     maxZoom: 18,
     subdomains: '',
+    attribution: 'Tiles © Esri Topo',
   },
 };
 
@@ -345,7 +349,7 @@ export default function BengalMapExplorer() {
   const targetMarkerRef = useRef(null);
   const tileLayerRef = useRef(null);
 
-  const [activeTileSource, setActiveTileSource] = useState('voyager');
+  const [activeTileSource, setActiveTileSource] = useState('osm');
 
   // Active target coordinates (defaults to Kolkata Alipore)
   const [targetLocation, setTargetLocation] = useState({
@@ -381,7 +385,7 @@ export default function BengalMapExplorer() {
     source: 'Open-Meteo Satellite & XGBoost API',
   });
 
-  // Switch Map Tile Provider (Voyager, Satellite, OSM, Topo)
+  // Switch Map Tile Provider (OSM, Esri Street, Satellite, Topo)
   const switchTileSource = (key) => {
     setActiveTileSource(key);
     const map = mapInstanceRef.current;
@@ -394,7 +398,8 @@ export default function BengalMapExplorer() {
     const provider = FREE_MAP_PROVIDERS[key];
     const newLayer = L.tileLayer(provider.url, {
       maxZoom: provider.maxZoom,
-      subdomains: provider.subdomains || 'abc',
+      subdomains: provider.subdomains || '',
+      attribution: provider.attribution,
     }).addTo(map);
 
     tileLayerRef.current = newLayer;
@@ -575,14 +580,29 @@ export default function BengalMapExplorer() {
       })
       .addTo(map);
 
-    // Initial 100% Free CartoDB Voyager Tile Layer
-    const provider = FREE_MAP_PROVIDERS.voyager;
+    // Initial 100% Free OpenStreetMap Tile Layer (Zero API key required)
+    const provider = FREE_MAP_PROVIDERS.osm;
     const initialLayer = L.tileLayer(provider.url, {
       maxZoom: provider.maxZoom,
-      subdomains: provider.subdomains,
+      subdomains: provider.subdomains || '',
+      attribution: provider.attribution,
     }).addTo(map);
 
     tileLayerRef.current = initialLayer;
+
+    // Trigger size invalidation to guarantee full tile loading immediately
+    setTimeout(() => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.invalidateSize();
+      }
+    }, 150);
+
+    const handleResize = () => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.invalidateSize();
+      }
+    };
+    window.addEventListener('resize', handleResize);
 
     const markersGroup = L.layerGroup().addTo(map);
     markersGroupRef.current = markersGroup;
@@ -613,6 +633,7 @@ export default function BengalMapExplorer() {
     inspectCoordinates(22.57, 88.36, 'Kolkata Metropolitan Area', 9);
 
     return () => {
+      window.removeEventListener('resize', handleResize);
       map.remove();
       mapInstanceRef.current = null;
     };
