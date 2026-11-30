@@ -13,10 +13,9 @@ import {
   RefreshCw,
   Layers,
   Crosshair,
-  Info,
   Maximize2,
   X,
-  Key,
+  Globe,
 } from 'lucide-react';
 import NumberRoll from './hairline/number-roll';
 import TextMorph from './hairline/text-morph';
@@ -284,7 +283,34 @@ export const BENGAL_DISTRICTS = [
   },
 ];
 
-// Helper to compute geographic distance (Haversine in km)
+// 100% Free Open Map Tile Providers (Zero API keys, zero payments required)
+const FREE_MAP_PROVIDERS = {
+  voyager: {
+    name: 'Voyager (Clean)',
+    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+    maxZoom: 19,
+    subdomains: 'abcd',
+  },
+  satellite: {
+    name: 'Satellite (Esri Free)',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    maxZoom: 18,
+    subdomains: '',
+  },
+  osm: {
+    name: 'OpenStreetMap',
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    maxZoom: 19,
+    subdomains: 'abc',
+  },
+  topo: {
+    name: 'Topographic',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+    maxZoom: 18,
+    subdomains: '',
+  },
+};
+
 function getDistanceKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -299,7 +325,6 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
   return Math.round(R * c * 10) / 10;
 }
 
-// Find closest named West Bengal district for any clicked coordinate
 function findClosestDistrict(lat, lon) {
   let closest = BENGAL_DISTRICTS[0];
   let minD = Infinity;
@@ -318,6 +343,9 @@ export default function BengalMapExplorer() {
   const mapInstanceRef = useRef(null);
   const markersGroupRef = useRef(null);
   const targetMarkerRef = useRef(null);
+  const tileLayerRef = useRef(null);
+
+  const [activeTileSource, setActiveTileSource] = useState('voyager');
 
   // Active target coordinates (defaults to Kolkata Alipore)
   const [targetLocation, setTargetLocation] = useState({
@@ -331,7 +359,6 @@ export default function BengalMapExplorer() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [selectedZoneFilter, setSelectedZoneFilter] = useState('all');
-  const [showApiKeyGuide, setShowApiKeyGuide] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
   // Live Telemetry & Model Prediction State
@@ -353,6 +380,25 @@ export default function BengalMapExplorer() {
     confidenceTier: 'High Reliability',
     source: 'Open-Meteo Satellite & XGBoost API',
   });
+
+  // Switch Map Tile Provider (Voyager, Satellite, OSM, Topo)
+  const switchTileSource = (key) => {
+    setActiveTileSource(key);
+    const map = mapInstanceRef.current;
+    if (!map || !FREE_MAP_PROVIDERS[key]) return;
+
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current);
+    }
+
+    const provider = FREE_MAP_PROVIDERS[key];
+    const newLayer = L.tileLayer(provider.url, {
+      maxZoom: provider.maxZoom,
+      subdomains: provider.subdomains || 'abc',
+    }).addTo(map);
+
+    tileLayerRef.current = newLayer;
+  };
 
   // Query live weather for target coordinate and run inference
   const inspectCoordinates = async (lat, lon, name = null, elevation = null) => {
@@ -382,8 +428,6 @@ export default function BengalMapExplorer() {
       rainToday: 2.0,
     };
 
-    let fetchSuccessful = false;
-
     // 1. Fetch real-time live Open-Meteo satellite feed
     try {
       const res = await fetch(
@@ -402,9 +446,6 @@ export default function BengalMapExplorer() {
           rainToday: Math.round((c.precipitation ?? 0.0) * 10) / 10,
         };
         setTelemetry(currentObs);
-        fetchSuccessful = true;
-      } else {
-        throw new Error(`Open-Meteo responded with status ${res.status}`);
       }
     } catch (e) {
       console.warn('Open-Meteo live fetch notice:', e);
@@ -464,7 +505,6 @@ export default function BengalMapExplorer() {
     if (currentObs.pressure < 1004) p += 0.18;
     else if (currentObs.pressure < 1010) p += 0.09;
 
-    // Orographic elevation lift for North Bengal sub-Himalayas
     if (locElevation > 500) {
       p = Math.min(0.98, p + 0.15);
     }
@@ -510,7 +550,7 @@ export default function BengalMapExplorer() {
     setIsLoading(false);
   };
 
-  // Initialize and manage the Leaflet Map with Strict West Bengal Bounds
+  // Initialize and manage Leaflet Map strictly bounded to West Bengal
   useEffect(() => {
     if (!mapContainerRef.current) return;
     if (mapInstanceRef.current) return;
@@ -523,8 +563,8 @@ export default function BengalMapExplorer() {
       zoom: 7.2,
       minZoom: 6.8,
       maxZoom: 13,
-      maxBounds: westBengalBounds.pad(0.08), // Strictly locks map to West Bengal
-      maxBoundsViscosity: 1.0,               // Firm boundary bounce
+      maxBounds: westBengalBounds.pad(0.08),
+      maxBoundsViscosity: 1.0,
       zoomControl: false,
       attributionControl: false,
     });
@@ -535,14 +575,14 @@ export default function BengalMapExplorer() {
       })
       .addTo(map);
 
-    // CartoDB Voyager Raster Tiles (100% Free, No API Key Required)
-    L.tileLayer(
-      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-      {
-        maxZoom: 19,
-        subdomains: 'abcd',
-      }
-    ).addTo(map);
+    // Initial 100% Free CartoDB Voyager Tile Layer
+    const provider = FREE_MAP_PROVIDERS.voyager;
+    const initialLayer = L.tileLayer(provider.url, {
+      maxZoom: provider.maxZoom,
+      subdomains: provider.subdomains,
+    }).addTo(map);
+
+    tileLayerRef.current = initialLayer;
 
     const markersGroup = L.layerGroup().addTo(map);
     markersGroupRef.current = markersGroup;
@@ -552,7 +592,6 @@ export default function BengalMapExplorer() {
     map.on('click', (e) => {
       const { lat, lng } = e.latlng;
 
-      // Validate that clicked coordinate is strictly inside West Bengal
       const isInsideBengal = lat >= 21.35 && lat <= 27.45 && lng >= 85.70 && lng <= 90.00;
       if (!isInsideBengal) {
         setToastMessage({
@@ -569,7 +608,7 @@ export default function BengalMapExplorer() {
 
     renderDistrictMarkers();
 
-    // Initial default pin on Kolkata
+    // Default pin on Kolkata
     updateTargetPin(22.57, 88.36, false);
     inspectCoordinates(22.57, 88.36, 'Kolkata Metropolitan Area', 9);
 
@@ -579,7 +618,6 @@ export default function BengalMapExplorer() {
     };
   }, []);
 
-  // Update target pin location
   const updateTargetPin = (lat, lon, isPulsing = true) => {
     const map = mapInstanceRef.current;
     if (!map) return;
@@ -605,7 +643,6 @@ export default function BengalMapExplorer() {
           ">
             <div style="width: 4px; height: 4px; background: #FFFFFF; border-radius: 50%;"></div>
           </div>
-          <!-- Corner Crosshairs -->
           <div style="position: absolute; top: 0; left: 17px; width: 2px; height: 6px; background: #070E1F;"></div>
           <div style="position: absolute; bottom: 0; left: 17px; width: 2px; height: 6px; background: #070E1F;"></div>
           <div style="position: absolute; left: 0; top: 17px; width: 6px; height: 2px; background: #070E1F;"></div>
@@ -620,7 +657,6 @@ export default function BengalMapExplorer() {
     targetMarkerRef.current = marker;
   };
 
-  // Render all West Bengal district markers on the map
   const renderDistrictMarkers = () => {
     const markersGroup = markersGroupRef.current;
     if (!markersGroup) return;
@@ -740,17 +776,26 @@ export default function BengalMapExplorer() {
             </div>
           </div>
 
+          {/* Free Tile Source Switcher */}
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowApiKeyGuide(!showApiKeyGuide)}
-              className="hairline-btn py-1 px-3 text-xs flex items-center gap-1.5"
-            >
-              <Key className="size-3 text-cobalt-700" />
-              <span>MAP API KEY INFO</span>
-            </button>
-            <span className="hairline-badge-cobalt hairline-badge">
-              CLICK ANYWHERE IN BENGAL TO INFER
+            <span className="font-mono text-xs font-bold text-ink-700 mr-1 flex items-center gap-1">
+              <Globe className="size-3.5 text-cobalt-700" />
+              <span>FREE MAP TILES:</span>
+            </span>
+            {Object.entries(FREE_MAP_PROVIDERS).map(([key, provider]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => switchTileSource(key)}
+                className={`hairline-btn py-1 px-3 text-xs ${
+                  activeTileSource === key ? 'active-preset' : ''
+                }`}
+              >
+                {provider.name}
+              </button>
+            ))}
+            <span className="hairline-badge-cobalt hairline-badge text-xs ml-2">
+              100% FREE · NO API KEY
             </span>
           </div>
         </div>
@@ -788,30 +833,6 @@ export default function BengalMapExplorer() {
             <span>FIT WEST BENGAL BOUNDS</span>
           </button>
         </div>
-
-        {/* API Key Modal / Explanatory Dropdown */}
-        {showApiKeyGuide && (
-          <div className="hairline-t px-6 py-4 bg-white/70 text-xs font-medium crisp-ink leading-relaxed">
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-mono font-bold text-cobalt-700 uppercase">
-                Map Tile Engine &amp; API Key Guide
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowApiKeyGuide(false)}
-                className="font-mono text-xs text-ink-700 hover:text-ink-950 font-bold cursor-pointer"
-              >
-                [CLOSE ✕]
-              </button>
-            </div>
-            <p className="mb-2">
-              <strong>Does PRECICAST require a paid Map API key?</strong> <u>No!</u> By default, PRECICAST uses high-resolution CartoDB Voyager and OpenStreetMap raster tiles, which are 100% free, open-source, and do not require any API registration or keys.
-            </p>
-            <p>
-              <strong>Want to use custom Mapbox Vector tiles?</strong> You can optionally register for a free Mapbox account at <a href="https://account.mapbox.com" target="_blank" rel="noreferrer" className="text-cobalt-700 underline font-bold">mapbox.com</a>, copy your public token (<code>pk.eyJ1...</code>), and set <code>VITE_MAPBOX_TOKEN</code> in your <code>frontend/.env</code> file.
-            </p>
-          </div>
-        )}
       </div>
 
       {/* 2. Main Two-Column Split: High-Resolution West Bengal Map + Live Telemetry */}
@@ -832,7 +853,7 @@ export default function BengalMapExplorer() {
               </span>
             </div>
             <span className="text-xs text-cobalt-700 font-extrabold">
-              LOCKED TO WEST BENGAL
+              ACTIVE TILE: {FREE_MAP_PROVIDERS[activeTileSource].name.toUpperCase()} (FREE)
             </span>
           </div>
 
@@ -851,7 +872,7 @@ export default function BengalMapExplorer() {
 
           {/* Map Footer Status Bar */}
           <div className="hairline-t px-6 py-3 bg-white/40 flex flex-wrap items-center justify-between text-xs font-mono font-bold crisp-subink gap-2">
-            <span>COORDINATE GRID: WGS-84 CARTO-VOYAGER</span>
+            <span>MAP ENGINE: LEAFLET OPEN TILE STACK (NO REGISTRATION REQUIRED)</span>
             <span>OROGRAPHIC ELEVATION LAPSE RATE: +0.35%/100m</span>
           </div>
         </div>

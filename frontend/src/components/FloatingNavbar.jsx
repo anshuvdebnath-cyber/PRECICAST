@@ -55,7 +55,7 @@ export default function FloatingNavbar({ activeTab, setActiveTab }) {
             <span className="hidden md:inline opacity-40">|</span>
             <span className="hidden md:inline">RADAR: IMD-KOL-ALIPORE</span>
             <span className="hidden md:inline opacity-40">|</span>
-            <span className="hidden md:inline text-cobalt-700">REGION: WEST BENGAL (23 DISTRICTS)</span>
+            <span className="hidden md:inline text-cobalt-700">WEST BENGAL 23 DISTRICTS</span>
           </div>
           <div className="flex items-center gap-3.5 tabular-nums text-xs">
             <span>IOR <strong className="text-ink-950">2.00</strong></span>
@@ -66,19 +66,16 @@ export default function FloatingNavbar({ activeTab, setActiveTab }) {
           </div>
         </div>
 
-        {/* Primary Navigation & Brand Row */}
-        <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between p-2 sm:px-6">
-          {/* Brand Block */}
-          <div className="py-3 px-2 flex items-center justify-between border-b xl:border-b-0 xl:border-r border-ink-950/15 pr-6">
+        {/* Primary Navigation Row: Clean Brand on Left, Single Row Tabs on Right */}
+        <div className="flex flex-col lg:flex-row items-center justify-between p-3 sm:px-6 gap-3">
+          {/* Brand Block: Only PRECICAST */}
+          <div className="py-1 px-1 flex items-center shrink-0">
             <BrandLogo />
-            <span className="hairline-badge-cobalt hairline-badge xl:hidden text-xs">
-              v4.2-XGB
-            </span>
           </div>
 
-          {/* Expanded Hairline Segmented Tabs with Generous Length and Padding */}
+          {/* Clean Single-Row Navigation Tabs: No Wrapping, Straight Row */}
           <nav
-            className="flex-1 flex flex-wrap items-stretch justify-start xl:justify-center gap-1 sm:gap-2 p-2 xl:px-6 overflow-x-auto"
+            className="flex items-center justify-start lg:justify-end gap-2 overflow-x-auto w-full lg:w-auto flex-nowrap py-1 scrollbar-none"
             aria-label="PRECICAST Navigation Views"
           >
             {tabs.map((t) => {
@@ -88,33 +85,20 @@ export default function FloatingNavbar({ activeTab, setActiveTab }) {
                   key={t.value}
                   type="button"
                   onClick={() => setActiveTab(t.value)}
-                  className={`flex items-center gap-2.5 px-4 sm:px-5 py-3 font-mono font-bold text-xs sm:text-sm tracking-wider uppercase transition-all duration-200 cursor-pointer border ${
+                  className={`flex items-center gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 font-mono font-bold text-xs sm:text-sm tracking-wider uppercase transition-all duration-200 cursor-pointer border shrink-0 whitespace-nowrap ${
                     isActive
-                      ? 'bg-white/80 text-ink-950 border-cobalt-700 shadow-sm border-b-2 border-b-cobalt-700'
-                      : 'bg-white/30 text-ink-700 border-ink-950/15 hover:bg-white/60 hover:text-ink-950'
+                      ? 'bg-white/90 text-ink-950 border-cobalt-700 shadow-sm border-b-2 border-b-cobalt-700'
+                      : 'bg-white/35 text-ink-700 border-ink-950/15 hover:bg-white/65 hover:text-ink-950'
                   }`}
-                  style={{
-                    minWidth: '150px',
-                    justifyContent: 'center',
-                  }}
                 >
                   <span className={`text-xs ${isActive ? 'text-cobalt-700 font-extrabold' : 'text-cobalt-600'}`}>
                     {t.number}
                   </span>
-                  <span className="flex items-center gap-1.5">
-                    {t.label}
-                  </span>
+                  <span>{t.label}</span>
                 </button>
               );
             })}
           </nav>
-
-          {/* Right Model Tag */}
-          <div className="hidden xl:flex items-center gap-3 pl-6 border-l border-ink-950/15 py-3">
-            <span className="hairline-badge font-mono text-xs font-bold py-1.5 px-3">
-              ENSEMBLE: ConvLSTM+XGB
-            </span>
-          </div>
         </div>
       </div>
     </header>
