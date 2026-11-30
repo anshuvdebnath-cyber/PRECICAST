@@ -1,0 +1,50 @@
+{
+  "tuning_metadata": {
+    "timestamp": "2026-12-01 01:31:56",
+    "method": "Chronological TimeSeriesSplit Cross-Validation (5 Folds)",
+    "training_window": "2010-01-01 to 2023-12-31 (5,106 days)",
+    "holdout_test_window": "2024-01-01 to 2026-11-09 (1,039 forward days)",
+    "features_evaluated": 34
+  },
+  "best_classifier_hyperparameters": {
+    "subsample": 0.9,
+    "scale_pos_weight": 1.3860204297119676,
+    "reg_lambda": 4.0,
+    "reg_alpha": 0.5,
+    "n_estimators": 250,
+    "min_child_weight": 4,
+    "max_depth": 4,
+    "learning_rate": 0.025,
+    "gamma": 0.3,
+    "colsample_bytree": 0.85
+  },
+  "best_regressor_hyperparameters": {
+    "subsample": 0.85,
+    "reg_lambda": 5.0,
+    "reg_alpha": 0.5,
+    "n_estimators": 250,
+    "max_depth": 3,
+    "learning_rate": 0.015,
+    "gamma": 0.2,
+    "colsample_bytree": 0.85
+  },
+  "model_performance": {
+    "classification_accuracy": 83.45,
+    "roc_auc": 0.9126,
+    "f1_score": 0.8014,
+    "precision": 80.32,
+    "recall": 79.95,
+    "brier_score_loss": 0.1182,
+    "optimal_threshold": 0.46,
+    "f1_at_optimal_threshold": 0.8032,
+    "precipitation_mae_mm": 4.03,
+    "precipitation_rmse_mm": 7.86,
+    "error_reduction_pct": 20.9,
+    "confusion_matrix": {
+      "true_negatives": 520,
+      "false_positives": 85,
+      "false_negatives": 87,
+      "true_positives": 347
+    }
+  }
+}
