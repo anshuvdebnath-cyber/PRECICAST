@@ -205,13 +205,29 @@ roc_curve_points = [
 
 # -----------------------------------------------------------------------------
 # Persist Trained Models & Export Verification Metrics to JSON
+# Supports Joblib (.joblib), Pickle (.pkl), and XGBoost Native (.json)
 # -----------------------------------------------------------------------------
-clf_path = os.path.join(MODELS_DIR, "xgb_rain_classifier.joblib")
-reg_path = os.path.join(MODELS_DIR, "xgb_rain_regressor.joblib")
-joblib.dump(clf, clf_path)
-joblib.dump(reg, reg_path)
-print(f"\nSaved Trained Classifier to: {clf_path}")
-print(f"Saved Trained Regressor to:  {reg_path}")
+import pickle
+
+clf_joblib = os.path.join(MODELS_DIR, "xgb_rain_classifier.joblib")
+reg_joblib = os.path.join(MODELS_DIR, "xgb_rain_regressor.joblib")
+joblib.dump(clf, clf_joblib)
+joblib.dump(reg, reg_joblib)
+
+clf_pkl = os.path.join(MODELS_DIR, "xgb_rain_classifier.pkl")
+reg_pkl = os.path.join(MODELS_DIR, "xgb_rain_regressor.pkl")
+with open(clf_pkl, "wb") as f:
+    pickle.dump(clf, f)
+with open(reg_pkl, "wb") as f:
+    pickle.dump(reg, f)
+
+clf_json = os.path.join(MODELS_DIR, "xgb_rain_classifier.json")
+reg_json = os.path.join(MODELS_DIR, "xgb_rain_regressor.json")
+clf.save_model(clf_json)
+reg.save_model(reg_json)
+
+print(f"\nSaved Trained Classifier to: {clf_joblib} & {clf_pkl}")
+print(f"Saved Trained Regressor to:  {reg_joblib} & {reg_pkl}")
 
 metrics_payload = {
     "model_metadata": {

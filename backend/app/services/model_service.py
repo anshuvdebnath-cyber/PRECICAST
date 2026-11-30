@@ -44,14 +44,23 @@ class ModelService:
 
     def _load_models(self):
         model_dir = self._find_dir("models")
-        clf_path = os.path.join(model_dir, "xgb_rain_classifier.joblib")
-        reg_path = os.path.join(model_dir, "xgb_rain_regressor.joblib")
+        clf_joblib = os.path.join(model_dir, "xgb_rain_classifier.joblib")
+        reg_joblib = os.path.join(model_dir, "xgb_rain_regressor.joblib")
+        clf_pkl = os.path.join(model_dir, "xgb_rain_classifier.pkl")
+        reg_pkl = os.path.join(model_dir, "xgb_rain_regressor.pkl")
         metrics_path = os.path.join(model_dir, "rainfall_model_metrics.json")
 
         try:
-            if os.path.exists(clf_path) and os.path.exists(reg_path):
-                self.clf = joblib.load(clf_path)
-                self.reg = joblib.load(reg_path)
+            if os.path.exists(clf_joblib) and os.path.exists(reg_joblib):
+                self.clf = joblib.load(clf_joblib)
+                self.reg = joblib.load(reg_joblib)
+                self.is_loaded = True
+            elif os.path.exists(clf_pkl) and os.path.exists(reg_pkl):
+                import pickle
+                with open(clf_pkl, "rb") as f:
+                    self.clf = pickle.load(f)
+                with open(reg_pkl, "rb") as f:
+                    self.reg = pickle.load(f)
                 self.is_loaded = True
             if os.path.exists(metrics_path):
                 with open(metrics_path, "r", encoding="utf-8") as f:

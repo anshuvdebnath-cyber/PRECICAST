@@ -51,6 +51,8 @@ cells_data = [
             "import os\n",
             "import csv\n",
             "import math\n",
+            "import pickle\n",
+            "import joblib\n",
             "import numpy as np\n",
             "import matplotlib.pyplot as plt\n",
             "import seaborn as sns\n",
@@ -323,6 +325,11 @@ cells_data = [
         "type": "code",
         "source": [
             "# Plot 2: Actual vs Predicted Rainfall Hydrograph for Monsoon 2024\n",
+            "# Ensure dependencies are available even if cells are run independently\n",
+            "if 'compound_amounts' not in locals():\n",
+            "    raw_reg_preds = reg.predict(X_test)\n",
+            "    compound_amounts = np.where(y_pred_bin == 1, np.maximum(0.0, raw_reg_preds), 0.0)\n",
+            "\n",
             "monsoon_mask = (dates_test >= '2024-06-01') & (dates_test <= '2024-09-30')\n",
             "monsoon_dates = dates_test[monsoon_mask]\n",
             "monsoon_actual = y_amt_test[monsoon_mask]\n",
@@ -351,7 +358,7 @@ cells_data = [
             "\n",
             "# 2. Residual Error Distribution\n",
             "residuals = compound_amounts - y_amt_test\n",
-            "sns.histplot(residuals[test_mask[:len(residuals)]], bins=40, kde=True, color='#0d9488', ax=axes[1])\n",
+            "sns.histplot(residuals, bins=40, kde=True, color='#0d9488', ax=axes[1])\n",
             "axes[1].axvline(0, color='#dc2626', linestyle='--', lw=1.5, label='Zero Error Line')\n",
             "axes[1].set_title('Forecasting Residual Error Distribution (Predicted - Actual mm)', fontsize=13, fontweight='bold', pad=10)\n",
             "axes[1].set_xlabel('Error (mm)', fontsize=11)\n",
@@ -420,7 +427,53 @@ cells_data = [
     {
         "type": "markdown",
         "source": [
-            "## 8. Summary Scorecard & Environmental Management Impact\n",
+            "## 8. Model Serialization: Exporting to Pickle, Joblib & Native JSON\n",
+            "To deploy and share the trained models, we dump both the Classifier and Regressor into three formats:\n",
+            "1. **Pickle (`.pkl`):** Standard Python object serialization for academic evaluation and course submissions.\n",
+            "2. **Joblib (`.joblib`):** Optimized for NumPy array storage and fast memory-mapped loading.\n",
+            "3. **XGBoost Native JSON (`.json`):** Language-agnostic, portable C++ model representation."
+        ]
+    },
+    {
+        "type": "code",
+        "source": [
+            "# Step 8: Persist models in Pickle, Joblib, and JSON formats\n",
+            "export_candidates = [\n",
+            "    os.path.join('..', 'models'),\n",
+            "    os.path.join('ml', 'models'),\n",
+            "    'models'\n",
+            "]\n",
+            "models_export_dir = next((p for p in export_candidates if os.path.exists(p)), os.path.join('ml', 'models'))\n",
+            "os.makedirs(models_export_dir, exist_ok=True)\n",
+            "\n",
+            "# 1. Pickle (.pkl)\n",
+            "with open(os.path.join(models_export_dir, 'xgb_rain_classifier.pkl'), 'wb') as f:\n",
+            "    pickle.dump(clf, f)\n",
+            "with open(os.path.join(models_export_dir, 'xgb_rain_regressor.pkl'), 'wb') as f:\n",
+            "    pickle.dump(reg, f)\n",
+            "\n",
+            "# 2. Joblib (.joblib)\n",
+            "joblib.dump(clf, os.path.join(models_export_dir, 'xgb_rain_classifier.joblib'))\n",
+            "joblib.dump(reg, os.path.join(models_export_dir, 'xgb_rain_regressor.joblib'))\n",
+            "\n",
+            "# 3. XGBoost Native JSON (.json)\n",
+            "clf.save_model(os.path.join(models_export_dir, 'xgb_rain_classifier.json'))\n",
+            "reg.save_model(os.path.join(models_export_dir, 'xgb_rain_regressor.json'))\n",
+            "\n",
+            "print('=' * 65)\n",
+            "print('  MODELS SUCCESSFULLY SERIALIZED IN ALL THREE FORMATS')\n",
+            "print('=' * 65)\n",
+            "print('1. Pickle Format:  xgb_rain_classifier.pkl  | xgb_rain_regressor.pkl')\n",
+            "print('2. Joblib Format:  xgb_rain_classifier.joblib | xgb_rain_regressor.joblib')\n",
+            "print('3. Native JSON:    xgb_rain_classifier.json  | xgb_rain_regressor.json')\n",
+            "print(f'Export Directory:  {os.path.abspath(models_export_dir)}')\n",
+            "print('=' * 65)"
+        ]
+    },
+    {
+        "type": "markdown",
+        "source": [
+            "## 9. Summary Scorecard & Environmental Management Impact\n",
             "This model provides an operational, interpretable tool for urban flood resilience in Kolkata."
         ]
     },
@@ -428,6 +481,10 @@ cells_data = [
         "type": "code",
         "source": [
             "# Print Comprehensive Performance Scorecard\n",
+            "if 'compound_mae' not in locals():\n",
+            "    compound_mae = mean_absolute_error(y_amt_test, compound_amounts)\n",
+            "    error_reduction = ((persist_mae - compound_mae) / persist_mae) * 100\n",
+            "\n",
             "print('========================================================================================')\n",
             "print('                KOLKATA RAINFALL PREDICTIVE MODEL SCORECARD')\n",
             "print('========================================================================================')\n",
