@@ -389,6 +389,95 @@ export default function LiveForecastHero() {
           </div>
         </div>
       </HairlineCard>
+
+      {/* 3. KMC Urban Drainage Sluice & Inundation Vulnerability Radar (Essential EVS Decision Support) */}
+      <HairlineCard style={{ marginTop: '2rem', padding: '1.85rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.35rem' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#38bdf8', marginBottom: '0.25rem' }}>
+              <Gauge size={18} />
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                Municipal Environmental Decision Support (KMC & NDMA)
+              </span>
+            </div>
+            <h3 style={{ fontSize: '1.45rem', fontWeight: 700, color: '#ffffff', letterSpacing: '-0.02em', fontFamily: 'Outfit, sans-serif' }}>
+              Kolkata Urban Drainage & Flood Vulnerability Radar
+            </h3>
+            <p style={{ fontSize: '0.86rem', color: 'var(--text-silver)', marginTop: '0.25rem' }}>
+              Hydrological flood risk mapped across municipal drainage basins and Hooghly tidal locks based on current ML forecast.
+            </p>
+          </div>
+          <HairlineBadge tone={isRain ? 'alert' : 'success'} size="md">
+            {isRain ? 'Active Drainage Watch' : 'Drainage Nominal'}
+          </HairlineBadge>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))', gap: '1.1rem' }}>
+          {/* Basin 1: North Kolkata Central Avenue & Thanthania */}
+          <HairlineCard variant="inner" style={{ padding: '1.25rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+              <span style={{ fontWeight: 700, color: '#ffffff', fontSize: '0.94rem' }}>Central Ave & Thanthania</span>
+              <span style={{ fontSize: '0.74rem', padding: '0.18rem 0.55rem', borderRadius: '999px', background: isRain ? 'rgba(239, 68, 68, 0.2)' : 'rgba(52, 211, 153, 0.15)', color: isRain ? '#fca5a5' : '#34d399', fontWeight: 600 }}>
+                {isRain ? (predAmount >= 15.6 ? 'High Risk' : 'Caution') : 'Nominal'}
+              </span>
+            </div>
+            <p style={{ fontSize: '0.80rem', color: 'var(--text-silver)', lineHeight: 1.45, marginBottom: '0.65rem' }}>
+              North Kolkata gravity basin. Discharge dependent on Circular Canal and Chitpore Lock Gate.
+            </p>
+            <div style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
+              Action: {isRain ? 'Pre-activate portable diesel pumps at Thanthania Kalibari.' : 'Gravitational outfall operational.'}
+            </div>
+          </HairlineCard>
+
+          {/* Basin 2: Behala Chowrasta & Diamond Harbour Road */}
+          <HairlineCard variant="inner" style={{ padding: '1.25rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+              <span style={{ fontWeight: 700, color: '#ffffff', fontSize: '0.94rem' }}>Behala & Taratala</span>
+              <span style={{ fontSize: '0.74rem', padding: '0.18rem 0.55rem', borderRadius: '999px', background: isRain ? 'rgba(239, 68, 68, 0.2)' : 'rgba(52, 211, 153, 0.15)', color: isRain ? '#fca5a5' : '#34d399', fontWeight: 600 }}>
+                {isRain ? (predAmount >= 15.6 ? 'Inundation Watch' : 'Low Accumulation') : 'Nominal'}
+              </span>
+            </div>
+            <p style={{ fontSize: '0.80rem', color: 'var(--text-silver)', lineHeight: 1.45, marginBottom: '0.65rem' }}>
+              South-West low-gradient basin discharging into Monikhali and Churial canals.
+            </p>
+            <div style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
+              Action: {isRain ? 'Clear siphon gratings along Diamond Harbour Rd corridor.' : 'No water accumulation expected.'}
+            </div>
+          </HairlineCard>
+
+          {/* Basin 3: Park Circus & Ballygunge */}
+          <HairlineCard variant="inner" style={{ padding: '1.25rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+              <span style={{ fontWeight: 700, color: '#ffffff', fontSize: '0.94rem' }}>Park Circus & Topsia</span>
+              <span style={{ fontSize: '0.74rem', padding: '0.18rem 0.55rem', borderRadius: '999px', background: isRain ? 'rgba(239, 68, 68, 0.2)' : 'rgba(52, 211, 153, 0.15)', color: isRain ? '#fca5a5' : '#34d399', fontWeight: 600 }}>
+                {isRain ? 'Pumping Active' : 'Nominal'}
+              </span>
+            </div>
+            <p style={{ fontSize: '0.80rem', color: 'var(--text-silver)', lineHeight: 1.45, marginBottom: '0.65rem' }}>
+              Major drainage node feeding Palmer's Bridge and Ballygunge Drainage Pumping Stations (BDPS).
+            </p>
+            <div style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
+              Action: {isRain ? 'Switch on high-capacity electric turbine lift pumps.' : 'Normal sump level maintained.'}
+            </div>
+          </HairlineCard>
+
+          {/* Basin 4: East Kolkata Wetlands (Ramsar Site #1208) */}
+          <HairlineCard variant="inner" style={{ padding: '1.25rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+              <span style={{ fontWeight: 700, color: '#34d399', fontSize: '0.94rem' }}>East Kolkata Wetlands</span>
+              <span style={{ fontSize: '0.74rem', padding: '0.18rem 0.55rem', borderRadius: '999px', background: 'rgba(52, 211, 153, 0.15)', color: '#34d399', fontWeight: 600 }}>
+                Ecological Sink
+              </span>
+            </div>
+            <p style={{ fontSize: '0.80rem', color: 'var(--text-silver)', lineHeight: 1.45, marginBottom: '0.65rem' }}>
+              Natural 12,500-hectare wetland ecosystem acting as Kolkata’s primary urban flood buffer.
+            </p>
+            <div style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
+              Action: Stormwater detention spillway capacity nominal.
+            </div>
+          </HairlineCard>
+        </div>
+      </HairlineCard>
     </div>
   );
 }

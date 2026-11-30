@@ -9,6 +9,8 @@ class WeatherObservationInput(BaseModel):
     rain_today: float = Field(default=0.0, description="Observed rainfall volume today in mm", ge=0.0)
     rain_streak_days: Optional[int] = Field(default=0, description="Consecutive precipitation streak days", ge=0)
     temp: Optional[float] = Field(default=28.0, description="Ambient mean temperature in Celsius")
+    elevation: Optional[float] = Field(default=9.0, description="Station elevation above mean sea level in meters")
+    latitude: Optional[float] = Field(default=22.57, description="Geographical latitude in decimal degrees")
 
 class PredictionResult(BaseModel):
     is_rain: bool

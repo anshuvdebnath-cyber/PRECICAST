@@ -2,10 +2,10 @@ import React, { useState, Component } from 'react';
 import RefractedGlassBackground from './components/RefractedGlassBackground';
 import FloatingNavbar from './components/FloatingNavbar';
 import LiveForecastHero from './components/LiveForecastHero';
+import BengalMapExplorer from './components/BengalMapExplorer';
 import WhatIfSimulator from './components/WhatIfSimulator';
 import HistoricalAnalytics from './components/HistoricalAnalytics';
 import ModelPerformance from './components/ModelPerformance';
-import AboutProject from './components/AboutProject';
 import HairlineNewsletterFooter from './components/HairlineNewsletterFooter';
 
 class TabErrorBoundary extends Component {
@@ -63,10 +63,10 @@ export default function App() {
         <main key={activeTab} className="tab-content-fluid">
           <TabErrorBoundary key={activeTab}>
             {activeTab === 'forecast' && <LiveForecastHero />}
+            {activeTab === 'bengal-map' && <BengalMapExplorer />}
             {activeTab === 'simulator' && <WhatIfSimulator />}
             {activeTab === 'analytics' && <HistoricalAnalytics />}
             {activeTab === 'model' && <ModelPerformance />}
-            {activeTab === 'about' && <AboutProject />}
           </TabErrorBoundary>
         </main>
 

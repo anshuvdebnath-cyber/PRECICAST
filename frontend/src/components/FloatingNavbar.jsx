@@ -1,5 +1,5 @@
 import React from 'react';
-import { CloudRain, Sliders, LineChart, Cpu, BookOpen } from 'lucide-react';
+import { CloudRain, Compass, Sliders, LineChart, Cpu } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { LiquidTabs } from './hairline/liquid-tabs';
 
@@ -10,6 +10,13 @@ export default function FloatingNavbar({ activeTab, setActiveTab }) {
       label: 'Live Forecast', 
       icon: <CloudRain className="size-4 shrink-0" />,
       color: '#4338ca',
+      foreground: '#ffffff'
+    },
+    { 
+      value: 'bengal-map', 
+      label: 'Bengal Radar Map', 
+      icon: <Compass className="size-4 shrink-0" />,
+      color: '#2563eb',
       foreground: '#ffffff'
     },
     { 
@@ -28,15 +35,8 @@ export default function FloatingNavbar({ activeTab, setActiveTab }) {
     },
     { 
       value: 'model', 
-      label: 'Model', 
+      label: 'Model & Science', 
       icon: <Cpu className="size-4 shrink-0" />,
-      color: '#4f46e5',
-      foreground: '#ffffff'
-    },
-    { 
-      value: 'about', 
-      label: 'Architecture', 
-      icon: <BookOpen className="size-4 shrink-0" />,
       color: '#3730a3',
       foreground: '#ffffff'
     },

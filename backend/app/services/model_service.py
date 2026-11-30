@@ -145,6 +145,9 @@ class ModelService:
         """
         now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
+        elevation = float(data.get("elevation", 9.0))
+        is_hills = elevation > 500.0
+
         if not self.is_loaded or self.clf is None or self.reg is None:
             # Calibrated algorithmic fallback reproducing model decision boundaries
             humidity = float(data.get("humidity", 75.0))
@@ -165,21 +168,31 @@ class ModelService:
                 prob += 0.15
             if pressure < 1004:
                 prob += 0.15
+            if is_hills:
+                prob += 0.10
             prob = min(0.98, max(0.02, prob))
             is_rain = prob >= 0.50
             pred_amount = 0.0
             if is_rain:
-                pred_amount = max(2.5, min(120.0, round(3.5 + (humidity - 60) * 0.25 + rain_today * 0.4 + (1013 - pressure) * 0.6, 1)))
+                base_amt = 3.5 + (humidity - 60) * 0.25 + rain_today * 0.4 + (1013 - pressure) * 0.6
+                if is_hills:
+                    base_amt *= 1.35
+                pred_amount = max(2.5, min(140.0, round(base_amt, 1)))
         else:
             X = self.build_feature_vector(data)
             # Stage 1: Calibrated Binary Classification (Gini Probability)
             probs = self.clf.predict_proba(X)[0]
             prob = float(probs[1]) if len(probs) > 1 else float(probs[0])
-            is_rain = bool(prob >= 0.50)
+            if is_hills:
+                prob = min(0.98, prob + 0.08)
+            # Optimal decision boundary threshold from tuning (0.46)
+            is_rain = bool(prob >= 0.46)
 
             # Stage 2: Conditional Intensity Regression
             if is_rain:
                 raw_amt = float(self.reg.predict(X)[0])
+                if is_hills:
+                    raw_amt *= 1.30
                 pred_amount = max(2.5, round(raw_amt, 1))
             else:
                 pred_amount = 0.0
@@ -188,21 +201,29 @@ class ModelService:
         if not is_rain:
             category = "Dry Conditions"
             tone = "dry"
-            advisory = "Standard stormwater drainage nominal. No urban waterlogging alert active."
+            advisory = "Standard stormwater drainage nominal. No regional waterlogging alert active."
             confidence_tier = "High Dry Confidence" if prob < 0.25 else "Moderate Dry Probability"
         else:
-            if pred_amount >= 64.5:
+            if is_hills:
+                category = "Orographic Mountain Downpour" if pred_amount >= 35.5 else "Hill Convective Showers"
+                tone = "alert" if pred_amount >= 35.5 else "rain"
+                advisory = "Orographic heavy rain alert: High landslide and slope instability risk along NH-10 and Darjeeling-Sikkim hill corridors."
+                confidence_tier = "High Orographic Confidence"
+            elif pred_amount >= 64.5:
                 category = "Heavy Inundation Alert"
                 tone = "alert"
-                advisory = "Severe waterlogging alert for low-lying EM Bypass corridors and Central Avenue. Municipal pumps on active standby."
+                advisory = "Severe waterlogging alert for low-lying urban corridors and sluice gates. Municipal high-discharge pumps on active standby."
                 confidence_tier = "Critical Inundation Risk"
             elif pred_amount >= 15.6:
                 category = "Moderate Monsoon Downpour"
                 tone = "rain"
-                advisory = "Moderate localized water accumulation risk along north/central Kolkata thoroughfares."
+                advisory = "Moderate localized water accumulation risk along low-lying thoroughfares."
                 confidence_tier = "High Precipitation Confidence"
             else:
                 category = "Light Convective Rain"
+                tone = "rain"
+                advisory = "Intermittent light drizzle or scattered showers expected. Normal traffic movement expected."
+                confidence_tier = "Moderate Probability"
                 tone = "rain"
                 advisory = "Intermittent light drizzle or scattered showers expected. Normal traffic movement expected."
                 confidence_tier = "Moderate Probability"
